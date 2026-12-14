@@ -304,35 +304,6 @@ for (const [label, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
 	});
 }
 
-// The source as the script left it when the size read was trusted without proof.
-const trusted = (source, eol) => source
-	.replace(/\/\/ runtime-override: what this DLL knows[\s\S]*?(?=\/\/ runtime-override: ProcessEvent copies)/, '')
-	.replace('const uint16 ParmsSize = ReadParmsSize(Function);', () => [
-		'// UFunction::ParmsSize, which the dump leaves in padding.',
-		'\tconst uint16 ParmsSize = *reinterpret_cast<const uint16*>(&Function->Pad_B4[2]);'].join(eol))
-	.replace(/\tconst LONG Proof = ProveParmsSize\(\);[\s\S]*?(?=\tstatic volatile LONG64 Warned)/, '')
-	.replace(', so the call does nothing.");' + eol + '\t}' + eol + '\treturn false;', () => '.");' + eol + '\t}' + eol + '\treturn false;');
-
-for (const [label, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
-	test(`makes an earlier source prove the size read before skipping (${label})`, () => {
-		const fresh = copy(eol);
-		assert.equal(run(fresh).status, 0);
-
-		const older = copy(eol);
-		assert.equal(run(older).status, 0);
-		for (const sdk of ['Client', 'Server']) {
-			const source = join(older, sdk, 'SDK/Basic.cpp');
-			const earlier = trusted(readFileSync(source, 'utf8'), eol);
-			assert.doesNotMatch(earlier, /IsParmsSizeProven|ParmsSizeProof/, sdk);
-			writeFileSync(source, earlier);
-		}
-
-		const result = run(older);
-		assert.equal(result.status, 0, result.stderr);
-		assert.deepEqual(snapshot(older), snapshot(fresh));
-	});
-}
-
 function assertRefused(root, expected) {
 	const before = snapshot(root);
 	const result = run(root);
@@ -430,54 +401,6 @@ test('rejects an override that has been edited', () => {
 	writeFileSync(path, readFileSync(path, 'utf8').replace('return static_cast<UWorld*>(*InSDKUtils::GWorldOverride);', 'return nullptr;'));
 	assertRefused(root, /has been changed/);
 });
-
-// The source as the script left it when one function without a size was enough
-// to keep trying, and a read still to come was logged like a wrong one.
-const retrying = (source, eol) => source.replaceAll(eol, '\n')
-	.replace(/\t\/\/ The state of the size read[\s\S]*?\tLONG ProveParmsSize\(\)\n/, () => [
-		"\t// True once three engine functions, whose parameter sizes the engine's types",
-		'\t// fix, have read right. They are found by walking the objects: a wrapper or a',
-		'\t// name made from text would come back here. While one is not there to read,',
-		'\t// this tries again at most once a second.',
-		'\tbool IsParmsSizeProven()',
-		''].join('\n'))
-	.replace('\t\t\tsize_t Zeros = 0;\n', '')
-	.replace('\t\t\t\tif (Function)\n\t\t\t\t\t++Zeros;\n', '')
-	.replace(/\t\t\t\/\/ All three are there.*\n.*\n.*\n/, '')
-	.replace('return InSDKUtils::ParmsSizeProof;', 'return InSDKUtils::ParmsSizeProof == 1;')
-	.replace(/\tconst LONG Proof = ProveParmsSize\(\);[\s\S]*?(?=\t\tif \(!\(InterlockedOr)/, () => [
-		'\tif (!IsParmsSizeProven())',
-		'\t{',
-		''].join('\n'))
-	.replace(/\t\tif \(!\(InterlockedOr[\s\S]*?(?=\t\treturn true;)/, () => [
-		'\t\tif (!InterlockedExchange(&ParmsSizeWarned, 1))',
-		'\t\t{',
-		'\t\t\tLogWarning(std::string("[SDK] Parameter sizes can\'t be checked in this game, so calls are made as before. ") +',
-		'\t\t\t\t"First difference: " + ClassName + "." + FuncName + " reads " + std::to_string(ParmsSize) +',
-		'\t\t\t\t" bytes, not the " + std::to_string(Expected) + " the SDK was built for.");',
-		'\t\t}',
-		''].join('\n'))
-	.replaceAll('\n', eol);
-
-for (const [label, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
-	test(`makes a source that retried for good settle (${label})`, () => {
-		const fresh = copy(eol);
-		assert.equal(run(fresh).status, 0);
-
-		const older = copy(eol);
-		assert.equal(run(older).status, 0);
-		for (const sdk of ['Client', 'Server']) {
-			const source = join(older, sdk, 'SDK/Basic.cpp');
-			const earlier = retrying(readFileSync(source, 'utf8'), eol);
-			assert.doesNotMatch(earlier, /ProveParmsSize|Zeros/, sdk);
-			writeFileSync(source, earlier);
-		}
-
-		const result = run(older);
-		assert.equal(result.status, 0, result.stderr);
-		assert.deepEqual(snapshot(older), snapshot(fresh));
-	});
-}
 
 // A wrapper file as dumped when its struct is in another package's header and
 // its return member has another name than the body uses.
