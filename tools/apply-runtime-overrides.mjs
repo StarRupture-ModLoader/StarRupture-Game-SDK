@@ -5,8 +5,12 @@
 // the dumped build, and find their function by name. Interface wrappers look on
 // the object's own class first, then on the interface. Every wrapper skips the
 // call and logs once when its function is not found, or when the game's
-// parameters differ in size from the compiled ones. Its return value and
-// outputs are then left at their defaults, and an empty FText reads as empty.
+// parameters differ in size from the compiled ones. Sizes only skip a call once
+// they are proven to be read right; until then one line is logged and calls are
+// made as before. A skipped call leaves its return value and outputs at their
+// defaults, and an empty FText reads as empty. Such an FText has no data:
+// passing it back into the game is likely to crash, and a skipped FText output
+// replaces the caller's text with it.
 // The lookups by class and function name, and the object searches by name,
 // ignore case, as the engine does.
 //
@@ -203,7 +207,7 @@ const supportSourceAnchor = lines(
 	'UFunction* BasicFilesImplUtils::FindFunctionByFName(const FName* Name)',
 	'{');
 
-const supportSource = lines(
+const supportSourceWith = (parmsSizeCheck) => lines(
 	`${MARKER} the object's class chain wins, so an implementer's override is`,
 	"// found. A function it doesn't declare is the interface's own.",
 	'UFunction* InSDKUtils::FindInterfaceFunction(const UObject* Obj, const UClass* Interface, const FName& Name)',
@@ -266,7 +270,10 @@ const supportSource = lines(
 	'\tif (IsFirstWarning(Warned, ClassName, FuncName))',
 	'\t\tLogWarning(std::string("[SDK] Function ") + ClassName + "." + FuncName + " not found, so the call does nothing.");',
 	'}',
-	'',
+	'') + parmsSizeCheck;
+
+// As an earlier version wrote it, when the size read was trusted without proof.
+const trustedSizeCheck = lines(
 	`${MARKER} ProcessEvent copies as many bytes of parameters as the game's`,
 	"// function declares, which may not be what was compiled for.",
 	'bool InSDKUtils::HasExpectedParmsSize(const UFunction* Function, size_t Expected, const char* ClassName, const char* FuncName)',
@@ -287,6 +294,94 @@ const supportSource = lines(
 	'}',
 	'',
 	'');
+
+// ParmsSize comes from an offset the dump doesn't name, so a different size only
+// skips a call once that offset has read right.
+const provenSizeCheck = lines(
+	`${MARKER} what this DLL knows about its reading of ParmsSize: 0 nothing`,
+	'// yet, 1 it reads right, 2 it reads wrong.',
+	'namespace InSDKUtils',
+	'{',
+	'\tvolatile LONG ParmsSizeProof;',
+	'\tvolatile LONG ParmsSizeWarned;',
+	'\tvolatile LONG64 ParmsSizeRetryAt;',
+	'}',
+	'',
+	`${MARKER} support for the parameter size check.`,
+	'namespace',
+	'{',
+	'\t// UFunction::ParmsSize, which the dump leaves in padding.',
+	'\tuint16 ReadParmsSize(const UFunction* Function)',
+	'\t{',
+	'\t\treturn *reinterpret_cast<const uint16*>(&Function->Pad_B4[2]);',
+	'\t}',
+	'',
+	'\t// True once three engine functions, whose parameter sizes the engine\'s types',
+	'\t// fix, have read right. They are found by walking the objects: a wrapper or a',
+	'\t// name made from text would come back here. While one is not there to read,',
+	'\t// this tries again at most once a second.',
+	'\tbool IsParmsSizeProven()',
+	'\t{',
+	'\t\tif (!InSDKUtils::ParmsSizeProof && GetTickCount64() >= static_cast<uint64>(InSDKUtils::ParmsSizeRetryAt))',
+	'\t\t{',
+	'\t\t\tconst struct { const char* Class; const char* Function; uint16 Size; } Known[] = {',
+	'\t\t\t\t{ "KismetMathLibrary", "Add_IntInt", 12 },',
+	'\t\t\t\t{ "KismetMathLibrary", "Add_VectorVector", 72 },',
+	'\t\t\t\t{ "KismetStringLibrary", "Len", 20 },',
+	'\t\t\t};',
+	'\t\t\tLONG Result = 1;',
+	'\t\t\tfor (const auto& Expected : Known)',
+	'\t\t\t{',
+	'\t\t\t\tconst UClass* Class = UObject::FindClassFast(Expected.Class);',
+	'\t\t\t\tconst UFunction* Function = Class ? Class->GetFunction(Expected.Class, Expected.Function) : nullptr;',
+	'\t\t\t\tconst uint16 Size = Function ? ReadParmsSize(Function) : 0;',
+	'\t\t\t\tif (Size == Expected.Size)',
+	'\t\t\t\t\tcontinue;',
+	'\t\t\t\tResult = Size ? 2 : 0;',
+	'\t\t\t\tif (Size)',
+	'\t\t\t\t\tbreak;',
+	'\t\t\t}',
+	'\t\t\tif (Result)',
+	'\t\t\t\tInterlockedCompareExchange(&InSDKUtils::ParmsSizeProof, Result, 0);',
+	'\t\t\telse',
+	'\t\t\t\tInterlockedExchange64(&InSDKUtils::ParmsSizeRetryAt, GetTickCount64() + 1000);',
+	'\t\t}',
+	'\t\treturn InSDKUtils::ParmsSizeProof == 1;',
+	'\t}',
+	'}',
+	'',
+	`${MARKER} ProcessEvent copies as many bytes of parameters as the game's`,
+	"// function declares, which may not be what was compiled for.",
+	'bool InSDKUtils::HasExpectedParmsSize(const UFunction* Function, size_t Expected, const char* ClassName, const char* FuncName)',
+	'{',
+	'\tconst uint16 ParmsSize = ReadParmsSize(Function);',
+	'\tif (ParmsSize == Expected)',
+	'\t\treturn true;',
+	'',
+	'\tif (!IsParmsSizeProven())',
+	'\t{',
+	'\t\tif (!InterlockedExchange(&ParmsSizeWarned, 1))',
+	'\t\t{',
+	'\t\t\tLogWarning(std::string("[SDK] Parameter sizes can\'t be checked in this game, so calls are made as before. ") +',
+	'\t\t\t\t"First difference: " + ClassName + "." + FuncName + " reads " + std::to_string(ParmsSize) +',
+	'\t\t\t\t" bytes, not the " + std::to_string(Expected) + " the SDK was built for.");',
+	'\t\t}',
+	'\t\treturn true;',
+	'\t}',
+	'',
+	'\tstatic volatile LONG64 Warned[1024];',
+	'\tif (IsFirstWarning(Warned, ClassName, FuncName))',
+	'\t{',
+	'\t\tLogWarning(std::string("[SDK] Function ") + ClassName + "." + FuncName + " takes " +',
+	'\t\t\tstd::to_string(ParmsSize) + " bytes of parameters in this game, not the " + std::to_string(Expected) +',
+	'\t\t\t" the SDK was built for, so the call does nothing.");',
+	'\t}',
+	'\treturn false;',
+	'}',
+	'',
+	'');
+
+const supportSource = supportSourceWith(provenSizeCheck);
 
 const processEventHead = lines(
 	'\tvoid ProcessEvent(class UFunction* Function, void* Parms) const',
@@ -357,7 +452,8 @@ const edits = SDKS.flatMap((sdk) => [
 	{ file: `${sdk}/SDK/Basic.hpp`, name: 'wrapper support', from: supportAnchor, earlier: [logOnlySupport], to: support },
 	{ file: `${sdk}/SDK/Basic.hpp`, name: 'FText with no data', from: textDumped, to: textOrEmpty },
 	...lookupEdits(sdk).map((edit) => ({ lookupOf: sdk, ...edit })),
-	{ file: `${sdk}/SDK/Basic.cpp`, name: 'wrapper support', from: supportSourceAnchor, to: supportSource + supportSourceAnchor },
+	{ file: `${sdk}/SDK/Basic.cpp`, name: 'wrapper support', from: supportSourceAnchor,
+		earlier: [supportSourceWith(trustedSizeCheck) + supportSourceAnchor], to: supportSource + supportSourceAnchor },
 	insertInBody(`${sdk}/SDK/CoreUObject_classes.hpp`, 'UObject::ProcessEvent', processEventHead, processEventOverride, processEventBody),
 	{ file: `${sdk}/SDK/CoreUObject_classes.hpp`, name: 'UFunction size check', from: sizeCheckAnchor, earlier: [earlierSizeCheck], to: sizeCheck },
 	{ file: `${sdk}/SDK/CoreUObject_functions.cpp`, name: 'lookup by text', from: byTextDumped, to: byTextIgnoringCase },

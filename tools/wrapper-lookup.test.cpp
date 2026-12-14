@@ -44,6 +44,21 @@ extern "C" __declspec(dllexport) const char* TestWarning(int Index)
 
 using namespace SDK;
 
+// Basic.cpp's state, so each outcome of the proof can be run in turn.
+namespace SDK::InSDKUtils
+{
+	extern volatile LONG ParmsSizeProof;
+	extern volatile LONG ParmsSizeWarned;
+	extern volatile LONG64 ParmsSizeRetryAt;
+}
+
+static void ForgetParmsSizeProof()
+{
+	InSDKUtils::ParmsSizeProof = 0;
+	InSDKUtils::ParmsSizeWarned = 0;
+	InSDKUtils::ParmsSizeRetryAt = 0;
+}
+
 static std::vector<std::string> Names{ "None" };
 
 static int32 NameIndex(const std::string& Name)
@@ -207,7 +222,7 @@ int main()
 	UClass* Overrider = NewClass("Overrider_C");
 	UFunction* OverrideFunction = NewFunction(Overrider, "SetWeakpointState", 1);
 	UClass* Resized = NewClass("Resized_C");
-	UFunction* ResizedFunction = NewFunction(Resized, "SetWeakpointState", 8);
+	NewFunction(Resized, "SetWeakpointState", 8);
 
 	// Parameter sizes as the engine counts them: up to the end of the last one.
 	UClass* CurveSource = NewClass("CurveSourceInterface");
@@ -273,13 +288,60 @@ int main()
 	CHECK(Calls.size() == 5 && Calls.back().Function == WeakpointFunction);
 	InSDKUtils::FindFunctionOverride = nullptr;
 
-	// Size mismatch: one warning however often, and no call.
+	// Sizes not proven yet, with no engine functions to read: the calls are made
+	// and one line is logged, however many functions differ.
 	Object->Class = Resized;
 	Before = WarningCount();
 	AsInterface->SetWeakpointState(true);
 	AsInterface->SetWeakpointState(true);
-	CHECK(Calls.size() == 5 && ResizedFunction);
-	CHECK(Warned(Before, { "BPI_SetWeakpointState_C.SetWeakpointState", "takes 8 bytes", "not the 1 " }));
+	Object->Class = ResizedCurves;
+	static_cast<const UAudioCurveSourceComponent*>(Object)->GetCurveValue(FName());
+	CHECK(Calls.size() == 8);
+	CHECK(Warned(Before, { "can't be checked", "BPI_SetWeakpointState_C.SetWeakpointState", "reads 8 bytes", "not the 1 " }));
+	CHECK(InSDKUtils::ParmsSizeProof == 0);
+	Object->Class = Resized;
+
+	// One function missing, then one with no size: still not proven.
+	UClass* Math = NewClass("kismetmathlibrary");
+	UFunction* AddInt = NewFunction(Math, "Add_IntInt", 12);
+	NewFunction(Math, "Add_VectorVector", 72);
+	PublishObjects();
+	InSDKUtils::ParmsSizeRetryAt = 0;
+	AsInterface->SetWeakpointState(true);
+	CHECK(Calls.size() == 9 && InSDKUtils::ParmsSizeProof == 0);
+	UClass* Strings = NewClass("KismetStringLibrary");
+	UFunction* Len = NewFunction(Strings, "Len", 0);
+	PublishObjects();
+	InSDKUtils::ParmsSizeRetryAt = 0;
+	AsInterface->SetWeakpointState(true);
+	CHECK(Calls.size() == 10 && InSDKUtils::ParmsSizeProof == 0);
+	const auto SetSize = [](UFunction* Function, uint16 Size) { *reinterpret_cast<uint16*>(&Function->Pad_B4[2]) = Size; };
+
+	// A retry waits, so right sizes are not seen at once.
+	SetSize(Len, 20);
+	AsInterface->SetWeakpointState(true);
+	CHECK(Calls.size() == 11 && InSDKUtils::ParmsSizeProof == 0);
+	CHECK(WarningCount() == Before + 1);
+
+	// One wrong size: nothing is skipped, one line, and no second try.
+	ForgetParmsSizeProof();
+	SetSize(AddInt, 16);
+	Before = WarningCount();
+	AsInterface->SetWeakpointState(true);
+	SetSize(AddInt, 12);
+	InSDKUtils::ParmsSizeRetryAt = 0;
+	AsInterface->SetWeakpointState(true);
+	CHECK(Calls.size() == 13 && InSDKUtils::ParmsSizeProof == 2);
+	CHECK(Warned(Before, { "can't be checked" }));
+	Calls.resize(5);
+
+	// Proven. Size mismatch: one warning however often, and no call.
+	ForgetParmsSizeProof();
+	Before = WarningCount();
+	AsInterface->SetWeakpointState(true);
+	AsInterface->SetWeakpointState(true);
+	CHECK(Calls.size() == 5 && InSDKUtils::ParmsSizeProof == 1);
+	CHECK(Warned(Before, { "BPI_SetWeakpointState_C.SetWeakpointState", "takes 8 bytes", "not the 1 ", "does nothing" }));
 
 	// Implementer's own wrapper of an interface function, with a return value
 	// and the native flag put back afterwards.
@@ -358,13 +420,12 @@ int main()
 
 	// Names differ only in case from what the wrapper asks for, as the engine
 	// keeps whichever spelling it registered first.
-	UClass* Recased = NewClass("kismetmathlibrary");
-	UFunction* Project = NewFunction(Recased, "ProjectVectorOnToPlane", 0x48);
+	UFunction* Project = NewFunction(Math, "ProjectVectorOnToPlane", 0x48);
 	PublishObjects();
-	CHECK(Recased->GetFunction("KismetMathLibrary", "ProjectVectorOntoPlane") == Project);
-	CHECK(Recased->GetFunction("KismetMathLibrary", "ProjectVectorOnPlane") == nullptr);
-	CHECK(UObject::FindClassFast("KismetMathLibrary") == Recased);
-	CHECK(UObject::FindClass("CLASS KismetMathLibrary") == Recased);
+	CHECK(Math->GetFunction("KismetMathLibrary", "ProjectVectorOntoPlane") == Project);
+	CHECK(Math->GetFunction("KismetMathLibrary", "ProjectVectorOnPlane") == nullptr);
+	CHECK(UObject::FindClassFast("KismetMathLibrary") == Math);
+	CHECK(UObject::FindClass("CLASS KismetMathLibrary") == Math);
 	CHECK(UObject::FindClassFast("KismetMathLib") == nullptr);
 
 	// An interface pointer made by a C++ upcast is not the object's address.

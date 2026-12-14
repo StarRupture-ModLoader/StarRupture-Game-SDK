@@ -114,21 +114,83 @@ void InSDKUtils::WarnMissingFunction(const char* ClassName, const char* FuncName
 		LogWarning(std::string("[SDK] Function ") + ClassName + "." + FuncName + " not found, so the call does nothing.");
 }
 
+// runtime-override: what this DLL knows about its reading of ParmsSize: 0 nothing
+// yet, 1 it reads right, 2 it reads wrong.
+namespace InSDKUtils
+{
+	volatile LONG ParmsSizeProof;
+	volatile LONG ParmsSizeWarned;
+	volatile LONG64 ParmsSizeRetryAt;
+}
+
+// runtime-override: support for the parameter size check.
+namespace
+{
+	// UFunction::ParmsSize, which the dump leaves in padding.
+	uint16 ReadParmsSize(const UFunction* Function)
+	{
+		return *reinterpret_cast<const uint16*>(&Function->Pad_B4[2]);
+	}
+
+	// True once three engine functions, whose parameter sizes the engine's types
+	// fix, have read right. They are found by walking the objects: a wrapper or a
+	// name made from text would come back here. While one is not there to read,
+	// this tries again at most once a second.
+	bool IsParmsSizeProven()
+	{
+		if (!InSDKUtils::ParmsSizeProof && GetTickCount64() >= static_cast<uint64>(InSDKUtils::ParmsSizeRetryAt))
+		{
+			const struct { const char* Class; const char* Function; uint16 Size; } Known[] = {
+				{ "KismetMathLibrary", "Add_IntInt", 12 },
+				{ "KismetMathLibrary", "Add_VectorVector", 72 },
+				{ "KismetStringLibrary", "Len", 20 },
+			};
+			LONG Result = 1;
+			for (const auto& Expected : Known)
+			{
+				const UClass* Class = UObject::FindClassFast(Expected.Class);
+				const UFunction* Function = Class ? Class->GetFunction(Expected.Class, Expected.Function) : nullptr;
+				const uint16 Size = Function ? ReadParmsSize(Function) : 0;
+				if (Size == Expected.Size)
+					continue;
+				Result = Size ? 2 : 0;
+				if (Size)
+					break;
+			}
+			if (Result)
+				InterlockedCompareExchange(&InSDKUtils::ParmsSizeProof, Result, 0);
+			else
+				InterlockedExchange64(&InSDKUtils::ParmsSizeRetryAt, GetTickCount64() + 1000);
+		}
+		return InSDKUtils::ParmsSizeProof == 1;
+	}
+}
+
 // runtime-override: ProcessEvent copies as many bytes of parameters as the game's
 // function declares, which may not be what was compiled for.
 bool InSDKUtils::HasExpectedParmsSize(const UFunction* Function, size_t Expected, const char* ClassName, const char* FuncName)
 {
-	// UFunction::ParmsSize, which the dump leaves in padding.
-	const uint16 ParmsSize = *reinterpret_cast<const uint16*>(&Function->Pad_B4[2]);
+	const uint16 ParmsSize = ReadParmsSize(Function);
 	if (ParmsSize == Expected)
 		return true;
+
+	if (!IsParmsSizeProven())
+	{
+		if (!InterlockedExchange(&ParmsSizeWarned, 1))
+		{
+			LogWarning(std::string("[SDK] Parameter sizes can't be checked in this game, so calls are made as before. ") +
+				"First difference: " + ClassName + "." + FuncName + " reads " + std::to_string(ParmsSize) +
+				" bytes, not the " + std::to_string(Expected) + " the SDK was built for.");
+		}
+		return true;
+	}
 
 	static volatile LONG64 Warned[1024];
 	if (IsFirstWarning(Warned, ClassName, FuncName))
 	{
 		LogWarning(std::string("[SDK] Function ") + ClassName + "." + FuncName + " takes " +
 			std::to_string(ParmsSize) + " bytes of parameters in this game, not the " + std::to_string(Expected) +
-			" the SDK was built for.");
+			" the SDK was built for, so the call does nothing.");
 	}
 	return false;
 }

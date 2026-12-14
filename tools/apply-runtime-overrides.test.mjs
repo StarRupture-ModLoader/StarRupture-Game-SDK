@@ -304,6 +304,35 @@ for (const [label, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
 	});
 }
 
+// The source as the script left it when the size read was trusted without proof.
+const trusted = (source, eol) => source
+	.replace(/\/\/ runtime-override: what this DLL knows[\s\S]*?(?=\/\/ runtime-override: ProcessEvent copies)/, '')
+	.replace('const uint16 ParmsSize = ReadParmsSize(Function);', () => [
+		'// UFunction::ParmsSize, which the dump leaves in padding.',
+		'\tconst uint16 ParmsSize = *reinterpret_cast<const uint16*>(&Function->Pad_B4[2]);'].join(eol))
+	.replace(/\tif \(!IsParmsSizeProven\(\)\)[\s\S]*?(?=\tstatic volatile LONG64 Warned)/, '')
+	.replace(', so the call does nothing.");' + eol + '\t}' + eol + '\treturn false;', () => '.");' + eol + '\t}' + eol + '\treturn false;');
+
+for (const [label, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
+	test(`makes an earlier source prove the size read before skipping (${label})`, () => {
+		const fresh = copy(eol);
+		assert.equal(run(fresh).status, 0);
+
+		const older = copy(eol);
+		assert.equal(run(older).status, 0);
+		for (const sdk of ['Client', 'Server']) {
+			const source = join(older, sdk, 'SDK/Basic.cpp');
+			const earlier = trusted(readFileSync(source, 'utf8'), eol);
+			assert.doesNotMatch(earlier, /IsParmsSizeProven|ParmsSizeProof/, sdk);
+			writeFileSync(source, earlier);
+		}
+
+		const result = run(older);
+		assert.equal(result.status, 0, result.stderr);
+		assert.deepEqual(snapshot(older), snapshot(fresh));
+	});
+}
+
 function assertRefused(root, expected) {
 	const before = snapshot(root);
 	const result = run(root);
