@@ -234,12 +234,13 @@ class UFunction* UClass::GetFunction(const char* ClassName, const char* FuncName
 {
 	for(const UStruct* Clss = this; Clss; Clss = Clss->SuperStruct)
 	{
-		if (Clss->GetName() != ClassName)
+		// runtime-override: ignore case, as the engine does with names.
+		if (_stricmp(Clss->GetName().c_str(), ClassName) != 0)
 			continue;
 			
 		for (UField* Field = Clss->Children; Field; Field = Field->Next)
 		{
-			if(Field->HasTypeFlag(EClassCastFlags::Function) && Field->GetName() == FuncName)
+			if(Field->HasTypeFlag(EClassCastFlags::Function) && _stricmp(Field->GetName().c_str(), FuncName) == 0)
 				return static_cast<class UFunction*>(Field);
 		}
 	}

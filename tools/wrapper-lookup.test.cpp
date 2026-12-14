@@ -325,6 +325,14 @@ int main()
 	CHECK(Calls.back().Object == Helpers->ClassDefaultObject);
 	CHECK(WarningCount() == Before);
 
+	// Names differ only in case from what the wrapper asks for, as the engine
+	// keeps whichever spelling it registered first.
+	UClass* Recased = NewClass("kismetmathlibrary");
+	UFunction* Project = NewFunction(Recased, "ProjectVectorOnToPlane", 0x48);
+	PublishObjects();
+	CHECK(Recased->GetFunction("KismetMathLibrary", "ProjectVectorOntoPlane") == Project);
+	CHECK(Recased->GetFunction("KismetMathLibrary", "ProjectVectorOnPlane") == nullptr);
+
 	// An interface pointer made by a C++ upcast is not the object's address.
 	UAudioCurveSourceComponent* Mutable = static_cast<UAudioCurveSourceComponent*>(Object);
 	printf("interface upcast offset: 0x%zX\n",

@@ -81,15 +81,35 @@ const basicSource = file(
 	'\treturn nullptr;',
 	'}');
 
+const coreFunctions = file(
+	'class UFunction* UClass::GetFunction(const char* ClassName, const char* FuncName) const',
+	'{',
+	'\tfor(const UStruct* Clss = this; Clss; Clss = Clss->SuperStruct)',
+	'\t{',
+	'\t\tif (Clss->GetName() != ClassName)',
+	'\t\t\tcontinue;',
+	'\t\t\t',
+	'\t\tfor (UField* Field = Clss->Children; Field; Field = Field->Next)',
+	'\t\t{',
+	'\t\t\tif(Field->HasTypeFlag(EClassCastFlags::Function) && Field->GetName() == FuncName)',
+	'\t\t\t\treturn static_cast<class UFunction*>(Field);',
+	'\t\t}',
+	'\t}',
+	'',
+	'\treturn nullptr;',
+	'}');
+
 const dumped = new Map([
 	['Client/SDK/Basic.hpp', file(offsets, basic(finder))],
 	['Client/SDK/Basic.cpp', basicSource],
 	['Client/SDK/CoreUObject_classes.hpp', coreClasses],
 	['Client/SDK/Engine_functions.cpp', engineFunctions],
+	['Client/SDK/CoreUObject_functions.cpp', coreFunctions],
 	['Server/SDK/Basic.hpp', file(offsets, basic(finder))],
 	['Server/SDK/Basic.cpp', basicSource],
 	['Server/SDK/CoreUObject_classes.hpp', coreClasses],
 	['Server/SDK/Engine_functions.cpp', engineFunctions],
+	['Server/SDK/CoreUObject_functions.cpp', coreFunctions],
 ]);
 const FILES = [...dumped.keys()];
 
@@ -111,9 +131,14 @@ const run = (root) => spawnSync(process.execPath, [script, root], { encoding: 'u
 const snapshot = (root) => new Map(FILES.map((name) => [name, readFileSync(join(root, name), 'utf8')]));
 const temporaries = (root) => readdirSync(root, { recursive: true }).filter((name) => name.endsWith('.tmp'));
 
-// Edits only add lines: every dumped line is still there, in order. The one
-// exception is the lookup body, which is replaced.
+// Edits only add lines: every dumped line is still there, in order. The
+// exceptions are the lookup body and the lookup by text, which are replaced.
 function assertKept(name, before, after, eol) {
+	if (name.endsWith('/CoreUObject_functions.cpp')) {
+		assert.equal(after.split('_stricmp(').length, 3, name);
+		assert.equal(after.includes('GetName() == FuncName'), false, name);
+		return;
+	}
 	assert.ok(after.startsWith('﻿'), name);
 	assert.equal(after.split(eol).join('').match(/[\r\n]/), null, name);
 	const result = after.split(eol);

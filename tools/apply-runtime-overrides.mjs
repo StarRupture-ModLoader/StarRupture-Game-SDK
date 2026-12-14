@@ -6,6 +6,7 @@
 // the object's own class first, then on the interface. Every wrapper skips the
 // call and logs once when its function is not found. It also logs once when the
 // game's parameters differ in size from the compiled ones, and still calls.
+// The lookup by class and function name ignores case, as the engine does.
 //
 // Usage: node tools/apply-runtime-overrides.mjs [repository root]
 //
@@ -139,6 +140,23 @@ const defineByName = lines(
 	'\tUFunction* Function = Obj->Class->GetFunction(Name);',
 	'\treturn Function ? Function : reinterpret_cast<UFunction*>(InertFunction);',
 	'}');
+
+// UClass::GetFunction by text: the dumped compares mind case, the engine's names don't.
+const byTextBody = (skip, match) => lines(
+	skip,
+	'\t\t\tcontinue;',
+	'\t\t\t',
+	'\t\tfor (UField* Field = Clss->Children; Field; Field = Field->Next)',
+	'\t\t{',
+	match);
+
+const byTextDumped = byTextBody(
+	'\t\tif (Clss->GetName() != ClassName)',
+	'\t\t\tif(Field->HasTypeFlag(EClassCastFlags::Function) && Field->GetName() == FuncName)');
+
+const byTextIgnoringCase = `\t\t${MARKER} ignore case, as the engine does with names.\n` + byTextBody(
+	'\t\tif (_stricmp(Clss->GetName().c_str(), ClassName) != 0)',
+	'\t\t\tif(Field->HasTypeFlag(EClassCastFlags::Function) && _stricmp(Field->GetName().c_str(), FuncName) == 0)');
 
 const supportSourceAnchor = lines(
 	'UFunction* BasicFilesImplUtils::FindFunctionByFName(const FName* Name)',
@@ -300,6 +318,7 @@ const edits = SDKS.flatMap((sdk) => [
 	{ file: `${sdk}/SDK/Basic.cpp`, name: 'wrapper support', from: supportSourceAnchor, to: supportSource + supportSourceAnchor },
 	insertInBody(`${sdk}/SDK/CoreUObject_classes.hpp`, 'UObject::ProcessEvent', processEventHead, processEventOverride, processEventBody),
 	{ file: `${sdk}/SDK/CoreUObject_classes.hpp`, name: 'UFunction size check', from: sizeCheckAnchor, earlier: [earlierSizeCheck], to: sizeCheck },
+	{ file: `${sdk}/SDK/CoreUObject_functions.cpp`, name: 'lookup by text', from: byTextDumped, to: byTextIgnoringCase },
 	insertInBody(`${sdk}/SDK/Engine_functions.cpp`, 'UWorld::GetWorld', getWorldHead, getWorldOverride, getWorldBody),
 ]);
 
