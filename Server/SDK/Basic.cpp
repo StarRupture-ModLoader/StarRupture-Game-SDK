@@ -132,11 +132,12 @@ namespace
 		return *reinterpret_cast<const uint16*>(&Function->Pad_B4[2]);
 	}
 
-	// True once three engine functions, whose parameter sizes the engine's types
-	// fix, have read right. They are found by walking the objects: a wrapper or a
+	// The state of the size read: 0 not known yet, 1 it reads right, 2 it reads
+	// wrong. It is tested on three engine functions, whose parameter sizes the
+	// engine's types fix. They are found by walking the objects: a wrapper or a
 	// name made from text would come back here. While one is not there to read,
 	// this tries again at most once a second.
-	bool IsParmsSizeProven()
+	LONG ProveParmsSize()
 	{
 		if (!InSDKUtils::ParmsSizeProof && GetTickCount64() >= static_cast<uint64>(InSDKUtils::ParmsSizeRetryAt))
 		{
@@ -146,6 +147,7 @@ namespace
 				{ "KismetStringLibrary", "Len", 20 },
 			};
 			LONG Result = 1;
+			size_t Zeros = 0;
 			for (const auto& Expected : Known)
 			{
 				const UClass* Class = UObject::FindClassFast(Expected.Class);
@@ -156,13 +158,18 @@ namespace
 				Result = Size ? 2 : 0;
 				if (Size)
 					break;
+				if (Function)
+					++Zeros;
 			}
+			// All three are there and read 0, so the size is not at this offset.
+			if (Zeros == std::size(Known))
+				Result = 2;
 			if (Result)
 				InterlockedCompareExchange(&InSDKUtils::ParmsSizeProof, Result, 0);
 			else
 				InterlockedExchange64(&InSDKUtils::ParmsSizeRetryAt, GetTickCount64() + 1000);
 		}
-		return InSDKUtils::ParmsSizeProof == 1;
+		return InSDKUtils::ParmsSizeProof;
 	}
 }
 
@@ -174,11 +181,16 @@ bool InSDKUtils::HasExpectedParmsSize(const UFunction* Function, size_t Expected
 	if (ParmsSize == Expected)
 		return true;
 
-	if (!IsParmsSizeProven())
+	const LONG Proof = ProveParmsSize();
+	if (Proof != 1)
 	{
-		if (!InterlockedExchange(&ParmsSizeWarned, 1))
+		// One line while it is too early to tell, one once it can't be told.
+		const LONG Line = Proof ? 2 : 1;
+		if (!(InterlockedOr(&ParmsSizeWarned, Line) & Line))
 		{
-			LogWarning(std::string("[SDK] Parameter sizes can't be checked in this game, so calls are made as before. ") +
+			LogWarning(std::string(Proof
+				? "[SDK] Parameter sizes can't be checked in this game, so calls are made as before. "
+				: "[SDK] Parameter sizes aren't checked yet, so calls are made as before until they are. ") +
 				"First difference: " + ClassName + "." + FuncName + " reads " + std::to_string(ParmsSize) +
 				" bytes, not the " + std::to_string(Expected) + " the SDK was built for.");
 		}

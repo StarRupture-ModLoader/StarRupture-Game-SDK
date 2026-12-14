@@ -297,14 +297,15 @@ int main()
 	Object->Class = ResizedCurves;
 	static_cast<const UAudioCurveSourceComponent*>(Object)->GetCurveValue(FName());
 	CHECK(Calls.size() == 8);
-	CHECK(Warned(Before, { "can't be checked", "BPI_SetWeakpointState_C.SetWeakpointState", "reads 8 bytes", "not the 1 " }));
+	CHECK(Warned(Before, { "aren't checked yet", "BPI_SetWeakpointState_C.SetWeakpointState", "reads 8 bytes", "not the 1 " }));
+	CHECK(!strstr(Warning(Before), "in this game"));
 	CHECK(InSDKUtils::ParmsSizeProof == 0);
 	Object->Class = Resized;
 
 	// One function missing, then one with no size: still not proven.
 	UClass* Math = NewClass("kismetmathlibrary");
 	UFunction* AddInt = NewFunction(Math, "Add_IntInt", 12);
-	NewFunction(Math, "Add_VectorVector", 72);
+	UFunction* AddVector = NewFunction(Math, "Add_VectorVector", 72);
 	PublishObjects();
 	InSDKUtils::ParmsSizeRetryAt = 0;
 	AsInterface->SetWeakpointState(true);
@@ -332,7 +333,37 @@ int main()
 	InSDKUtils::ParmsSizeRetryAt = 0;
 	AsInterface->SetWeakpointState(true);
 	CHECK(Calls.size() == 13 && InSDKUtils::ParmsSizeProof == 2);
-	CHECK(Warned(Before, { "can't be checked" }));
+	CHECK(Warned(Before, { "can't be checked in this game" }));
+	Calls.resize(5);
+
+	// Too early, then found to read wrong: each line once.
+	ForgetParmsSizeProof();
+	SetSize(Len, 0);
+	Before = WarningCount();
+	AsInterface->SetWeakpointState(true);
+	CHECK(Warned(Before, { "aren't checked yet" }));
+	SetSize(AddInt, 0);
+	SetSize(AddVector, 0);
+	InSDKUtils::ParmsSizeRetryAt = 0;
+	Before = WarningCount();
+	AsInterface->SetWeakpointState(true);
+	AsInterface->SetWeakpointState(true);
+	CHECK(Calls.size() == 8 && InSDKUtils::ParmsSizeProof == 2);
+	CHECK(Warned(Before, { "can't be checked in this game" }));
+	Calls.resize(5);
+
+	// All three read 0 from the start: settled at once, and never tried again.
+	ForgetParmsSizeProof();
+	Before = WarningCount();
+	AsInterface->SetWeakpointState(true);
+	CHECK(InSDKUtils::ParmsSizeProof == 2 && InSDKUtils::ParmsSizeRetryAt == 0);
+	CHECK(Warned(Before, { "can't be checked in this game" }));
+	SetSize(AddInt, 12);
+	SetSize(AddVector, 72);
+	SetSize(Len, 20);
+	AsInterface->SetWeakpointState(true);
+	CHECK(Calls.size() == 7 && InSDKUtils::ParmsSizeProof == 2);
+	CHECK(WarningCount() == Before + 1);
 	Calls.resize(5);
 
 	// Proven. Size mismatch: one warning however often, and no call.
