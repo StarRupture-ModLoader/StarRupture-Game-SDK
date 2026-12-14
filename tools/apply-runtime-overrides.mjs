@@ -4,8 +4,9 @@
 // Event wrappers also stop calling the compiled lookup address, which only fits
 // the dumped build, and find their function by name. Interface wrappers look on
 // the object's own class first, then on the interface. Every wrapper skips the
-// call and logs once when its function is not found. It also logs once when the
-// game's parameters differ in size from the compiled ones, and still calls.
+// call and logs once when its function is not found, or when the game's
+// parameters differ in size from the compiled ones. Its return value and
+// outputs are then left at their defaults, and an empty FText reads as empty.
 // The lookups by class and function name, and the object searches by name,
 // ignore case, as the engine does.
 //
@@ -108,8 +109,6 @@ const support = supportAnchor + lines(
 	"\t// The object's own function when its class chain has one, else the interface's.",
 	'\tUFunction* FindInterfaceFunction(const UObject* Obj, const UClass* Interface, const FName& Name);',
 	'',
-	`\t${MARKER} true would skip a call when the game's parameters differ in size.`,
-	'\tinline constexpr bool SkipOnParmsSizeMismatch = false;',
 	'\t// False, and logged, when the game expects a different number of bytes of parameters.',
 	'\tbool HasExpectedParmsSize(const UFunction* Function, size_t Expected, const char* ClassName, const char* FuncName);',
 	'',
@@ -121,9 +120,37 @@ const support = supportAnchor + lines(
 	'\t\t\tWarnMissingFunction(ClassName, FuncName);',
 	'\t\t\treturn false;',
 	'\t\t}',
-	'\t\treturn HasExpectedParmsSize(Function, ParmsSize, ClassName, FuncName) || !SkipOnParmsSizeMismatch;',
+	'\t\treturn HasExpectedParmsSize(Function, ParmsSize, ClassName, FuncName);',
 	'\t}',
 	'');
+
+// As an earlier version wrote it, when a different parameter size was only logged.
+const logOnlySupport = support
+	.replace('\t// False, and logged', lines(
+		`\t${MARKER} true would skip a call when the game's parameters differ in size.`,
+		'\tinline constexpr bool SkipOnParmsSizeMismatch = false;') + '\t// False, and logged')
+	.replace('ClassName, FuncName);\n\t}', 'ClassName, FuncName) || !SkipOnParmsSizeMismatch;\n\t}');
+
+// An FText that a skipped call leaves behind has no data.
+const textHead = lines(
+	'\tconst class FString& GetStringRef() const',
+	'\t{');
+const textBetween = lines(
+	'\t\treturn TextData->TextSource;',
+	'\t}',
+	'\tstd::string ToString() const',
+	'\t{');
+const textTail = lines('\t\treturn TextData->TextSource.ToString();', '\t}');
+const textDumped = textHead + textBetween + textTail;
+const textOrEmpty = textHead + lines(
+	`\t\t${MARKER} a skipped call leaves an FText with no data.`,
+	'\t\tif (!TextData)',
+	'\t\t{',
+	'\t\t\tstatic const FString Empty;',
+	'\t\t\treturn Empty;',
+	'\t\t}') + textBetween + lines(
+	'\t\tif (!TextData)',
+	'\t\t\treturn std::string();') + textTail;
 
 const findViaClass = lines(
 	'UFunction* BasicFilesImplUtils::FindFunctionViaClass(UClass* SearchClass, const char* OuterClassName, const char* FuncName)',
@@ -327,7 +354,8 @@ const lookupEdits = (sdk) => [
 
 const edits = SDKS.flatMap((sdk) => [
 	{ file: `${sdk}/SDK/Basic.hpp`, name: 'declarations', from: declarationsAnchor, to: declarations },
-	{ file: `${sdk}/SDK/Basic.hpp`, name: 'wrapper support', from: supportAnchor, to: support },
+	{ file: `${sdk}/SDK/Basic.hpp`, name: 'wrapper support', from: supportAnchor, earlier: [logOnlySupport], to: support },
+	{ file: `${sdk}/SDK/Basic.hpp`, name: 'FText with no data', from: textDumped, to: textOrEmpty },
 	...lookupEdits(sdk).map((edit) => ({ lookupOf: sdk, ...edit })),
 	{ file: `${sdk}/SDK/Basic.cpp`, name: 'wrapper support', from: supportSourceAnchor, to: supportSource + supportSourceAnchor },
 	insertInBody(`${sdk}/SDK/CoreUObject_classes.hpp`, 'UObject::ProcessEvent', processEventHead, processEventOverride, processEventBody),

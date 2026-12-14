@@ -39,7 +39,22 @@ const finder = [
 	'',
 ].join('\n');
 
-const basic = (...members) => ['namespace InSDKUtils', '{', '\tuintptr_t GetImageBase();', ...members, '}'].join('\n');
+const text = [
+	'class FText final',
+	'{',
+	'public:',
+	'\tconst class FString& GetStringRef() const',
+	'\t{',
+	'\t\treturn TextData->TextSource;',
+	'\t}',
+	'\tstd::string ToString() const',
+	'\t{',
+	'\t\treturn TextData->TextSource.ToString();',
+	'\t}',
+	'};',
+].join('\n');
+
+const basic = (...members) => ['namespace InSDKUtils', '{', '\tuintptr_t GetImageBase();', ...members, '}', text].join('\n');
 
 const coreClasses = file(
 	'class UObject',
@@ -178,6 +193,8 @@ for (const [label, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
 			assert.match(header, /return FindFunctionByName\(Obj, Name\);/, sdk);
 			assert.match(header, /return FindFunctionOverride\(Obj, /, sdk);
 			assert.match(header, /inline bool CanCall\(/, sdk);
+			assert.match(header, /return HasExpectedParmsSize\(Function, ParmsSize, ClassName, FuncName\);/, sdk);
+			assert.match(header, /if \(!TextData\)/, sdk);
 			const source = applied.get(`${sdk}/SDK/Basic.cpp`);
 			assert.match(source, /UFunction\* InSDKUtils::FindFunctionByName\(/, sdk);
 			assert.match(source, /void InSDKUtils::WarnMissingFunction\(/, sdk);
@@ -251,6 +268,34 @@ for (const [label, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
 			assert.doesNotMatch(earlier, /FindFunctionByName/, sdk);
 			writeFileSync(header, earlier);
 			writeFileSync(join(older, sdk, 'SDK/Basic.cpp'), basicSource.replaceAll('\n', eol));
+		}
+
+		const result = run(older);
+		assert.equal(result.status, 0, result.stderr);
+		assert.deepEqual(snapshot(older), snapshot(fresh));
+	});
+}
+
+// The header as the script left it when a different parameter size was only logged.
+const logOnly = (header, eol) => header
+	.replace('\t// False, and logged', () => [
+		"\t// runtime-override: true would skip a call when the game's parameters differ in size.",
+		'\tinline constexpr bool SkipOnParmsSizeMismatch = false;',
+		'\t// False, and logged'].join(eol))
+	.replace('ClassName, FuncName);' + eol + '\t}', () => 'ClassName, FuncName) || !SkipOnParmsSizeMismatch;' + eol + '\t}');
+
+for (const [label, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
+	test(`makes an earlier header skip a call with a different parameter size (${label})`, () => {
+		const fresh = copy(eol);
+		assert.equal(run(fresh).status, 0);
+
+		const older = copy(eol);
+		assert.equal(run(older).status, 0);
+		for (const sdk of ['Client', 'Server']) {
+			const header = join(older, sdk, 'SDK/Basic.hpp');
+			const earlier = logOnly(readFileSync(header, 'utf8'), eol);
+			assert.match(earlier, /\|\| !SkipOnParmsSizeMismatch;/, sdk);
+			writeFileSync(header, earlier);
 		}
 
 		const result = run(older);

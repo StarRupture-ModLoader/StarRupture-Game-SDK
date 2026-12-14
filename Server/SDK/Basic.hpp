@@ -113,8 +113,6 @@ namespace InSDKUtils
 	// The object's own function when its class chain has one, else the interface's.
 	UFunction* FindInterfaceFunction(const UObject* Obj, const UClass* Interface, const FName& Name);
 
-	// runtime-override: true would skip a call when the game's parameters differ in size.
-	inline constexpr bool SkipOnParmsSizeMismatch = false;
 	// False, and logged, when the game expects a different number of bytes of parameters.
 	bool HasExpectedParmsSize(const UFunction* Function, size_t Expected, const char* ClassName, const char* FuncName);
 
@@ -126,7 +124,7 @@ namespace InSDKUtils
 			WarnMissingFunction(ClassName, FuncName);
 			return false;
 		}
-		return HasExpectedParmsSize(Function, ParmsSize, ClassName, FuncName) || !SkipOnParmsSizeMismatch;
+		return HasExpectedParmsSize(Function, ParmsSize, ClassName, FuncName);
 	}
 
 
@@ -584,10 +582,18 @@ public:
 public:
 	const class FString& GetStringRef() const
 	{
+		// runtime-override: a skipped call leaves an FText with no data.
+		if (!TextData)
+		{
+			static const FString Empty;
+			return Empty;
+		}
 		return TextData->TextSource;
 	}
 	std::string ToString() const
 	{
+		if (!TextData)
+			return std::string();
 		return TextData->TextSource.ToString();
 	}
 };

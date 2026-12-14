@@ -213,6 +213,11 @@ int main()
 	UClass* CurveSource = NewClass("CurveSourceInterface");
 	UFunction* CurveValue = NewFunction(CurveSource, "GetCurveValue", 12, 0x8);
 	UClass* AudioCurve = NewClass("AudioCurveSourceComponent");
+	// The same functions with other parameter sizes than the compiled ones.
+	UClass* ResizedCurves = NewClass("ResizedCurves_C");
+	NewFunction(ResizedCurves, "GetCurveValue", 16, 0x8);
+	NewFunction(ResizedCurves, "GetBindingName", 16);
+	NewFunction(ResizedCurves, "GetCurves", 32);
 
 	UClass* Inventory = NewClass("AuInventoryBPF");
 
@@ -268,12 +273,12 @@ int main()
 	CHECK(Calls.size() == 5 && Calls.back().Function == WeakpointFunction);
 	InSDKUtils::FindFunctionOverride = nullptr;
 
-	// Size mismatch: one warning, and the call still happens.
+	// Size mismatch: one warning however often, and no call.
 	Object->Class = Resized;
 	Before = WarningCount();
 	AsInterface->SetWeakpointState(true);
 	AsInterface->SetWeakpointState(true);
-	CHECK(Calls.size() == 7 && Calls.back().Function == ResizedFunction);
+	CHECK(Calls.size() == 5 && ResizedFunction);
 	CHECK(Warned(Before, { "BPI_SetWeakpointState_C.SetWeakpointState", "takes 8 bytes", "not the 1 " }));
 
 	// Implementer's own wrapper of an interface function, with a return value
@@ -282,7 +287,7 @@ int main()
 	const UAudioCurveSourceComponent* Component = static_cast<const UAudioCurveSourceComponent*>(Object);
 	Before = WarningCount();
 	CHECK(Component->GetCurveValue(FName()) == 0.0f);
-	CHECK(Calls.size() == 8 && Calls.back().Function == CurveValue && Calls.back().Flags == 0x408);
+	CHECK(Calls.size() == 6 && Calls.back().Function == CurveValue && Calls.back().Flags == 0x408);
 	CHECK(static_cast<uint32>(CurveValue->FunctionFlags) == 0x8);
 	CHECK(WarningCount() == Before);
 
@@ -295,7 +300,24 @@ int main()
 	Component->GetCurves(&Values);
 	CHECK(Values.Num() == 0);
 	Component->GetCurves(nullptr);
-	CHECK(Calls.size() == 8);
+	CHECK(Calls.size() == 6);
+
+	// Size mismatch: a return value and a pure output come back empty.
+	Object->Class = ResizedCurves;
+	Before = WarningCount();
+	CHECK(Component->GetCurveValue(FName()) == 0.0f);
+	CHECK(Warned(Before, { "CurveSourceInterface.GetCurveValue", "takes 16 bytes" }));
+	Before = WarningCount();
+	CHECK(Component->GetBindingName().IsNone());
+	CHECK(Warned(Before, { "CurveSourceInterface.GetBindingName", "takes 16 bytes" }));
+	Values = TArray<FNamedCurveValue>(reinterpret_cast<FNamedCurveValue*>(Object), 3, 3);
+	Component->GetCurves(&Values);
+	CHECK(Values.Num() == 0);
+	CHECK(Calls.size() == 6);
+
+	// An FText left with no data reads as empty.
+	FText Text{};
+	CHECK(Text.ToString().empty() && Text.GetStringRef().ToString().empty());
 
 	// Miss on a static native wrapper with an in/out struct.
 	Before = WarningCount();
@@ -305,23 +327,32 @@ int main()
 	UAuInventoryBPF::ClearSlot(Slot);
 	CHECK(memcmp(&Slot, &Kept, sizeof(Slot)) == 0);
 	CHECK(Warned(Before, { "AuInventoryBPF.ClearSlot", "not found" }));
-	CHECK(Calls.size() == 8);
+	CHECK(Calls.size() == 6);
 
 	// Hit on the cached static native wrapper, on the first call and from the cache.
 	UFunction* Clear = NewFunction(Inventory, "ClearSlot", sizeof(FAuItemSlot));
 	Before = WarningCount();
 	UAuInventoryBPF::ClearSlot(Slot);
 	UAuInventoryBPF::ClearSlot(Slot);
-	CHECK(Calls.size() == 10 && Calls[8].Function == Clear && Calls[9].Function == Clear);
+	CHECK(Calls.size() == 8 && Calls[6].Function == Clear && Calls[7].Function == Clear);
 	CHECK(Calls.back().Object == Inventory->ClassDefaultObject && (Calls.back().Flags & 0x400));
 	CHECK(!(static_cast<uint32>(Clear->FunctionFlags) & 0x400));
 	CHECK(WarningCount() == Before);
+
+	// Size mismatch on the cached wrapper: no call, and the in/out struct is kept.
+	*reinterpret_cast<uint16*>(&Clear->Pad_B4[2]) = static_cast<uint16>(sizeof(FAuItemSlot) + 8);
+	memset(&Slot, 0x5A, sizeof(Slot));
+	UAuInventoryBPF::ClearSlot(Slot);
+	CHECK(memcmp(&Slot, &Kept, sizeof(Slot)) == 0);
+	CHECK(Warned(Before, { "AuInventoryBPF.ClearSlot", "bytes of parameters" }));
+	CHECK(Calls.size() == 8);
+	Before = WarningCount();
 
 	// Hit on a Blueprint's reloadable wrapper, on the first lookup and the recheck.
 	const FAuCustomTargetHandle Target{};
 	UBPFL_GenericWeaponAbilitiesHelpers_C::CreateTraceDataBasedOnConfig(Target, nullptr, nullptr, nullptr, nullptr);
 	UBPFL_GenericWeaponAbilitiesHelpers_C::CreateTraceDataBasedOnConfig(Target, nullptr, nullptr, nullptr, nullptr);
-	CHECK(Calls.size() == 12 && Calls[10].Function == Trace && Calls[11].Function == Trace);
+	CHECK(Calls.size() == 10 && Calls[8].Function == Trace && Calls[9].Function == Trace);
 	CHECK(Calls.back().Object == Helpers->ClassDefaultObject);
 	CHECK(WarningCount() == Before);
 
