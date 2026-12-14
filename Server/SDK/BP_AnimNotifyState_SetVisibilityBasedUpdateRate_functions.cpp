@@ -40,7 +40,7 @@ bool UBP_AnimNotifyState_SetVisibilityBasedUpdateRate_C::Received_NotifyEnd(clas
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_NotifyEnd;
 }
 
 
@@ -70,7 +70,7 @@ bool UBP_AnimNotifyState_SetVisibilityBasedUpdateRate_C::Received_NotifyBegin(cl
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_NotifyBegin;
 }
 
 

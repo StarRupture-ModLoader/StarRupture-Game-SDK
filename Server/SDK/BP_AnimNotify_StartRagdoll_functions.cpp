@@ -40,7 +40,7 @@ bool UBP_AnimNotify_StartRagdoll_C::Received_Notify(class USkeletalMeshComponent
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_Notify;
 }
 
 

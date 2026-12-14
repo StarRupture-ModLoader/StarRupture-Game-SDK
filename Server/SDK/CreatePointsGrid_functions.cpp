@@ -62,7 +62,7 @@ class FName UCreatePointsGrid_C::NodeTitleOverride() const
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_NodeTitleOverride;
 }
 
 
@@ -83,7 +83,7 @@ struct FLinearColor UCreatePointsGrid_C::NodeColorOverride() const
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_NodeColorOverride;
 }
 
 
@@ -119,7 +119,7 @@ bool UCreatePointsGrid_C::IterationLoopBody(const struct FPCGContext& InContext_
 	if (OutPoint_IterationLoopBody != nullptr)
 		*OutPoint_IterationLoopBody = std::move(Parms.OutPoint_IterationLoopBody);
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_IterationLoopBody;
 }
 
 
@@ -140,7 +140,7 @@ bool UCreatePointsGrid_C::IsCacheableOverride() const
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_IsCacheableOverride;
 }
 
 

@@ -40,7 +40,7 @@ bool UBP_Exploder_Tier3_Actor_AnimNotify_SpawnDeathSnot_C::Received_Notify(class
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_Notify;
 }
 
 

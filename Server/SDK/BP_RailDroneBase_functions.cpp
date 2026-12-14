@@ -168,7 +168,7 @@ class UStaticMeshComponent* ABP_RailDroneBase_C::GetCargoComponent() const
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_GetCargoComponent;
 }
 
 

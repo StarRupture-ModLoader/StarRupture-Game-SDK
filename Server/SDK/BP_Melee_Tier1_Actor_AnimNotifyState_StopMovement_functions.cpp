@@ -40,7 +40,7 @@ bool UBP_Melee_Tier1_Actor_AnimNotifyState_StopMovement_C::Received_NotifyEnd(cl
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_NotifyEnd;
 }
 
 
@@ -70,7 +70,7 @@ bool UBP_Melee_Tier1_Actor_AnimNotifyState_StopMovement_C::Received_NotifyBegin(
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_NotifyBegin;
 }
 
 

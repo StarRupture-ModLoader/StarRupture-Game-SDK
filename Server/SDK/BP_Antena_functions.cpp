@@ -130,7 +130,7 @@ bool ABP_Antena_C::PlayInteractionUnSuccessfulSound()
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_PlayInteractionUnSuccessfulSound;
 }
 
 
@@ -151,7 +151,7 @@ bool ABP_Antena_C::PlayInteractionSuccessfulSound()
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_PlayInteractionSuccessfulSound;
 }
 
 

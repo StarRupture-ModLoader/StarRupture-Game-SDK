@@ -40,7 +40,7 @@ bool UBP_Melee_Tier3_Actor_AnimNotify_CacheLongAoeAttackPoints_C::Received_Notif
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_Notify;
 }
 
 

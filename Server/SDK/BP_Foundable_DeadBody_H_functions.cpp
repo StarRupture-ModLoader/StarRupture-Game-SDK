@@ -54,7 +54,7 @@ bool ABP_Foundable_DeadBody_H_C::OnStorageEmptied()
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_OnStorageEmptied;
 }
 
 

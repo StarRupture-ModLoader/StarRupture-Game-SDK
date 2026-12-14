@@ -48,7 +48,7 @@ class FText ABP_CloningBed_Lander_C::K2_GetInteractionActionText()
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_K2_GetInteractionActionText;
 }
 
 

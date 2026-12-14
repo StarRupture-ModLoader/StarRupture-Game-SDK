@@ -42,7 +42,7 @@ bool UBP_Animal_Crab_AnimNotify_Rotate_C::Received_NotifyTick(class USkeletalMes
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_NotifyTick;
 }
 
 

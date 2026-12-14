@@ -40,7 +40,7 @@ bool UBP_Ranged_Tier2_LOD0_AnimNotify_SetRangedTier2SpitDripActivity_C::Received
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_Notify;
 }
 
 

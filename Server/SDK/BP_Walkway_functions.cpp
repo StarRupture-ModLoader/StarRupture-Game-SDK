@@ -153,7 +153,7 @@ bool ABP_Walkway_C::CanBePooled()
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_CanBePooled;
 }
 
 

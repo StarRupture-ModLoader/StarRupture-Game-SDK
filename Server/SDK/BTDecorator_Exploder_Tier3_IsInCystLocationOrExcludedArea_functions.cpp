@@ -38,7 +38,7 @@ bool UBTDecorator_Exploder_Tier3_IsInCystLocationOrExcludedArea_C::PerformCondit
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_PerformConditionCheckAI;
 }
 
 

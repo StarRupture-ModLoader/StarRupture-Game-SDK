@@ -40,7 +40,7 @@ bool UBP_Animal_PanzerHund_AnimNotify_BlockMovement_C::Received_NotifyEnd(class 
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_NotifyEnd;
 }
 
 
@@ -70,7 +70,7 @@ bool UBP_Animal_PanzerHund_AnimNotify_BlockMovement_C::Received_NotifyBegin(clas
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_NotifyBegin;
 }
 
 

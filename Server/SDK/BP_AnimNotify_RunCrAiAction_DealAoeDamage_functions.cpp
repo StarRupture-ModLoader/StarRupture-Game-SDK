@@ -36,7 +36,7 @@ class UCrAiAction* UBP_AnimNotify_RunCrAiAction_DealAoeDamage_C::CreateAiAction(
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_CreateAiAction;
 }
 
 

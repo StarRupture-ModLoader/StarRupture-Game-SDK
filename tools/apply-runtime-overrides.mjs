@@ -14,6 +14,10 @@
 // The lookups by class and function name, and the object searches by name,
 // ignore case, as the engine does.
 //
+// It also repairs wrapper files the dumper writes so they don't compile: it
+// includes the header of a Params struct that belongs to another package, and
+// returns the struct's own return member where the body names it ReturnValue.
+//
 // Usage: node tools/apply-runtime-overrides.mjs [repository root]
 //
 // Every override starts with a "// runtime-override:" comment. An edit that is
@@ -566,28 +570,75 @@ const BY_INTERFACE = /^\t\tFunc = AsUObject\(\)->Class->GetFunction\("([^"]*)", 
 const BY_CLASS = /^\t\tFunc = (?:Static)?[Cc]lass(?:\(\))?->GetFunction\("([^"]*)", "([^"]*)"\);$/;
 const RELOADABLE = /^\tclass UFunction\* Func = GetStaticFunction\((?:Static)?[Cc]lass(?:\(\))?, "([^"]*)", "([^"]*)", FuncInfo\);$/;
 
-// The last parameter of every Params struct of one SDK, by offset. A struct that
-// holds only a Blueprint's local variables has none.
+const PARAMS_INCLUDE = /^#include "(\w+_parameters\.hpp)"$/;
+
+// The last parameter of every Params struct of one SDK, by offset, its return
+// member and the headers that declare it, and which parameter headers each one
+// includes. A struct that holds only a Blueprint's local variables has no last
+// parameter.
 function readParams(dir) {
 	const params = new Map();
+	params.includes = new Map();
 	for (const name of readdirSync(dir).filter((entry) => entry.endsWith('_parameters.hpp'))) {
 		let current;
+		params.includes.set(name, []);
 		for (const line of readFileSync(join(dir, name), 'utf8').split(/\r?\n/)) {
+			const include = PARAMS_INCLUDE.exec(line)?.[1];
+			if (include) params.includes.get(name).push(include);
 			const head = /^struct (?:(?:alignas|SDK_ALIGN)\([^)]*\) )?(\w+) final$/.exec(line);
 			if (head) {
-				current = { offset: -1 };
+				current = { offset: -1, headers: [...(params.get(head[1])?.headers ?? []), name] };
 				params.set(head[1], current);
 				continue;
 			}
 			const flags = current && /\/\/ 0x([0-9A-F]+)\(0x[0-9A-F]+\)\(([^()]*)\)$/.exec(line);
 			if (!flags || !flags[2].split(', ').includes('Parm')) continue;
+			const member = /\s(\w+)(?:\[0x[0-9A-F]+\])?(?: : \d+)?;\s*\/\//.exec(line)?.[1] ?? null;
+			if (flags[2].split(', ').includes('ReturnParm')) current.returns = member;
 			const offset = parseInt(flags[1], 16);
 			if (offset <= current.offset) continue;
 			current.offset = offset;
-			current.member = /\s(\w+)(?:\[0x[0-9A-F]+\])?;\s*\/\//.exec(line)?.[1] ?? null;
+			current.member = member;
 		}
 	}
 	return params;
+}
+
+// The dumper writes some wrapper files so they don't compile: a Params struct
+// that another package's header declares is not included, and a body returns
+// Parms.ReturnValue where the struct's return member has another name.
+function repairFile(name, text, params, errors) {
+	const eol = text.includes('\r\n') ? '\r\n' : '\n';
+	const source = text.split(eol);
+	let included;
+	// The parameter headers the file has, directly or through one of them.
+	const reached = () => {
+		if (included) return included;
+		included = new Set(source.map((line) => PARAMS_INCLUDE.exec(line)?.[1]).filter(Boolean));
+		for (const header of included) {
+			for (const next of params().includes.get(header) ?? []) included.add(next);
+		}
+		return included;
+	};
+	const missing = new Set();
+	let struct;
+	for (let i = 0; i < source.length; i++) {
+		if (source[i] === '{') struct = undefined;
+		const declared = /^\tParams::(\w+) Parms\{\};$/.exec(source[i])?.[1];
+		if (declared) {
+			struct = params().get(declared);
+			if (!struct || struct.headers.some((header) => reached().has(header))) continue;
+			if (struct.headers.length === 1) missing.add(struct.headers[0]);
+			else errors.push(`${name}: ${declared} is declared in ${struct.headers.join(' and ')}, and neither is included`);
+		} else if (struct?.returns && struct.returns !== 'ReturnValue') {
+			source[i] = source[i].replace(/\bParms\.ReturnValue\b/g, `Parms.${struct.returns}`);
+		}
+	}
+	if (missing.size) {
+		const last = source.findLastIndex((line) => line.startsWith('#include '));
+		source.splice(last + 1, 0, ...[...missing].sort().map((header) => `#include "${header}"`));
+	}
+	return source.join(eol);
 }
 
 // The size a wrapper's call was compiled for, or nothing when it can't be told.
@@ -720,7 +771,7 @@ function guardWrappers(root, files, errors) {
 			const name = `${sdk}/SDK/${entry}`;
 			const file = files.get(name) ?? load(root, name, errors);
 			if (!file) continue;
-			file.text = guardFile(name, file.text, classes, params, errors);
+			file.text = guardFile(name, repairFile(name, file.text, params, errors), classes, params, errors);
 			files.set(name, file);
 		}
 	}

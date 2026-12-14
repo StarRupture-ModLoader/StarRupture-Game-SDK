@@ -279,7 +279,7 @@ bool ABP_ZipRail_C::CanBePooled()
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_CanBePooled;
 }
 
 

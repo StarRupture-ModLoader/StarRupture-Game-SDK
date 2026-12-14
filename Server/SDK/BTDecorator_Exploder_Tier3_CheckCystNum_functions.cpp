@@ -38,7 +38,7 @@ bool UBTDecorator_Exploder_Tier3_CheckCystNum_C::PerformConditionCheckAI(class A
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_PerformConditionCheckAI;
 }
 
 

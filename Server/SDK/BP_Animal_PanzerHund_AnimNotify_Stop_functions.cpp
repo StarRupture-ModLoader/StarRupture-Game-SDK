@@ -40,7 +40,7 @@ bool UBP_Animal_PanzerHund_AnimNotify_Stop_C::Received_Notify(class USkeletalMes
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_Notify;
 }
 
 

@@ -38,7 +38,7 @@ bool UBTDecorator_Animal_Panzerhund_Actor_CanPerformHunt_C::PerformConditionChec
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_PerformConditionCheckAI;
 }
 
 

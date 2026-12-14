@@ -77,7 +77,7 @@ bool UApplyScaleToBounds_C::PointLoopBody(const struct FPCGContext& InContext_Po
 	if (OutPoint_PointLoopBody != nullptr)
 		*OutPoint_PointLoopBody = std::move(Parms.OutPoint_PointLoopBody);
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_PointLoopBody;
 }
 
 
@@ -98,7 +98,7 @@ class FName UApplyScaleToBounds_C::NodeTitleOverride() const
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_NodeTitleOverride;
 }
 
 
@@ -119,7 +119,7 @@ struct FLinearColor UApplyScaleToBounds_C::NodeColorOverride() const
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_NodeColorOverride;
 }
 
 

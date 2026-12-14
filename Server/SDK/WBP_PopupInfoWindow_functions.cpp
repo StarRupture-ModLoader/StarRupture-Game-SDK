@@ -90,7 +90,7 @@ class UWidget* UWBP_PopupInfoWindow_C::BP_GetDesiredFocusTarget() const
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_BP_GetDesiredFocusTarget;
 }
 
 

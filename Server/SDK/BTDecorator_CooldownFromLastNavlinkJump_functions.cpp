@@ -38,7 +38,7 @@ bool UBTDecorator_CooldownFromLastNavlinkJump_C::PerformConditionCheckAI(class A
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_PerformConditionCheckAI;
 }
 
 

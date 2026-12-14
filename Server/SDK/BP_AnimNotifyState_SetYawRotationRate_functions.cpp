@@ -40,7 +40,7 @@ bool UBP_AnimNotifyState_SetYawRotationRate_C::Received_NotifyEnd(class USkeleta
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_NotifyEnd;
 }
 
 
@@ -70,7 +70,7 @@ bool UBP_AnimNotifyState_SetYawRotationRate_C::Received_NotifyBegin(class USkele
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_NotifyBegin;
 }
 
 

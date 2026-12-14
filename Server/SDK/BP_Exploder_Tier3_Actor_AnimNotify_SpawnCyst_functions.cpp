@@ -40,7 +40,7 @@ bool UBP_Exploder_Tier3_Actor_AnimNotify_SpawnCyst_C::Received_Notify(class USke
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_Notify;
 }
 
 

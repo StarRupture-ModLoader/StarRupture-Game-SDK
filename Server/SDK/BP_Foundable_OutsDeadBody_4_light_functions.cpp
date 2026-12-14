@@ -33,7 +33,7 @@ bool ABP_Foundable_OutsDeadBody_4_light_C::OnStorageEmptied()
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_OnStorageEmptied;
 }
 
 

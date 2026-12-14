@@ -108,7 +108,7 @@ bool ABP_Foundable_FE_ControllStation_C::OnStorageEmptied()
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_OnStorageEmptied;
 }
 
 

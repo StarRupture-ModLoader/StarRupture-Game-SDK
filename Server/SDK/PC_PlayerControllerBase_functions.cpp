@@ -146,7 +146,7 @@ bool APC_PlayerControllerBase_C::CanInputKeyBePassedFromUIOnlyMode(const struct 
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_CanInputKeyBePassedFromUIOnlyMode;
 }
 
 

@@ -40,7 +40,7 @@ bool UBP_AnimNotify_Hammer_PlayFX_C::Received_Notify(class USkeletalMeshComponen
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_Notify;
 }
 
 

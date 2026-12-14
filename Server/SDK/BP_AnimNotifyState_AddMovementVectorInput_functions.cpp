@@ -42,7 +42,7 @@ bool UBP_AnimNotifyState_AddMovementVectorInput_C::Received_NotifyTick(class USk
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_NotifyTick;
 }
 
 

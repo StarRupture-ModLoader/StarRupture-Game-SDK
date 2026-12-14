@@ -38,7 +38,7 @@ bool UBTDecorator_Exploder_Tier3_CanPreSpawnCysts_C::PerformConditionCheckAI(cla
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_PerformConditionCheckAI;
 }
 
 

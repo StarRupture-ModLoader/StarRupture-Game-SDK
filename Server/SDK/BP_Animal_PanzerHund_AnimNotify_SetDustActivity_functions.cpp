@@ -40,7 +40,7 @@ bool UBP_Animal_PanzerHund_AnimNotify_SetDustActivity_C::Received_Notify(class U
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_Notify;
 }
 
 

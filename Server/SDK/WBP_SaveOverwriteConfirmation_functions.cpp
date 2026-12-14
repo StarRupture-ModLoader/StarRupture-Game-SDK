@@ -12,6 +12,7 @@
 
 #include "WBP_SaveOverwriteConfirmation_classes.hpp"
 #include "WBP_SaveOverwriteConfirmation_parameters.hpp"
+#include "WBP_SessionOverwriteConfirmation_parameters.hpp"
 
 
 SDK_NAMESPACE_START

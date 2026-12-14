@@ -478,3 +478,78 @@ for (const [label, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
 		assert.deepEqual(snapshot(older), snapshot(fresh));
 	});
 }
+
+// A wrapper file as dumped when its struct is in another package's header and
+// its return member has another name than the body uses.
+const misdumped = file(
+	'#include "Basic.hpp"',
+	'',
+	'#include "Some_classes.hpp"',
+	'#include "Some_parameters.hpp"',
+	'',
+	'// Function Some.SomeClass.DoIt',
+	'// (Final, Native, Static, Public)',
+	'',
+	'int32 USomeClass::DoIt()',
+	'{',
+	'\tstatic class UFunction* Func = nullptr;',
+	'',
+	'\tif (Func == nullptr)',
+	'\t\tFunc = StaticClass()->GetFunction("SomeClass", "DoIt");',
+	'',
+	'\tParams::SomeClass_DoIt Parms{};',
+	'',
+	'\tGetDefaultObj()->ProcessEvent(Func, &Parms);',
+	'',
+	'\treturn Parms.ReturnValue;',
+	'}');
+const struct = file(
+	'struct SomeClass_DoIt final',
+	'{',
+	'public:',
+	'\tint32                                         ReturnValue_DoIt;                                  // 0x0000(0x0004)(Parm, OutParm, ReturnParm)',
+	'};');
+const headers = (eol, own, extra) => copy(eol, undefined, [
+	['Client/SDK/Some_functions.cpp', misdumped],
+	['Client/SDK/Some_parameters.hpp', file(...own)],
+	...extra,
+]);
+const wrapperText = (root) => readFileSync(join(root, 'Client/SDK/Some_functions.cpp'), 'utf8');
+
+for (const [label, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
+	test(`repairs a wrapper file that would not compile (${label})`, () => {
+		const root = headers(eol, [], [['Client/SDK/Other_parameters.hpp', struct]]);
+		const result = run(root);
+		assert.equal(result.status, 0, result.stderr);
+		const repaired = wrapperText(root);
+		assert.ok(repaired.includes(['#include "Some_parameters.hpp"', '#include "Other_parameters.hpp"', ''].join(eol)));
+		assert.ok(repaired.includes(`\treturn Parms.ReturnValue_DoIt;${eol}`));
+		assert.ok(repaired.includes('SDK_PARMS_SIZE(Params::SomeClass_DoIt, ReturnValue_DoIt)'));
+		assert.doesNotMatch(repaired, /Parms\.ReturnValue;/);
+
+		const second = run(root);
+		assert.equal(second.status, 0, second.stderr);
+		assert.match(second.stdout, /already applied/);
+		assert.equal(wrapperText(root), repaired);
+	});
+}
+
+test('adds no include for a struct reached through another header', () => {
+	const root = headers('\n', ['#include "Middle_parameters.hpp"'], [
+		['Client/SDK/Middle_parameters.hpp', file('#include "Other_parameters.hpp"')],
+		['Client/SDK/Other_parameters.hpp', struct],
+	]);
+	const result = run(root);
+	assert.equal(result.status, 0, result.stderr);
+	assert.equal(wrapperText(root).match(/_parameters\.hpp"/g).length, 1);
+});
+
+test('writes nothing when two headers declare a struct that is not included', () => {
+	const root = headers('\n', [], [
+		['Client/SDK/Other_parameters.hpp', struct],
+		['Client/SDK/Third_parameters.hpp', struct],
+	]);
+	const before = wrapperText(root);
+	assertRefused(root, /Some_functions\.cpp: SomeClass_DoIt is declared in .* neither is included/);
+	assert.equal(wrapperText(root), before);
+});

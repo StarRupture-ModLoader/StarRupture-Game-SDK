@@ -38,7 +38,7 @@ bool UBTDecorator_IsMoving_C::PerformConditionCheckAI(class AAIController* Owner
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_PerformConditionCheckAI;
 }
 
 

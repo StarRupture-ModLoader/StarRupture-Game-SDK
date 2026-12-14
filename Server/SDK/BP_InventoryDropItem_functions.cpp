@@ -69,7 +69,7 @@ bool ABP_InventoryDropItem_C::OnStorageEmptied()
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_OnStorageEmptied;
 }
 
 

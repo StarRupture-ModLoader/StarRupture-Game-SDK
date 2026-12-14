@@ -40,7 +40,7 @@ bool UBP_AnimNotifyState_ShowMeshOnNotifyEnd_C::Received_NotifyEnd(class USkelet
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_Received_NotifyEnd;
 }
 
 

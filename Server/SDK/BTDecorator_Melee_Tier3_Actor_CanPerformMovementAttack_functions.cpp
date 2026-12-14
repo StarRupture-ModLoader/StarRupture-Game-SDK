@@ -38,7 +38,7 @@ bool UBTDecorator_Melee_Tier3_Actor_CanPerformMovementAttack_C::PerformCondition
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_PerformConditionCheckAI;
 }
 
 

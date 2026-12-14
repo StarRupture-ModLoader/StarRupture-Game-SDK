@@ -38,7 +38,7 @@ bool UBTDecorator_CanRunAway_C::PerformConditionCheckAI(class AAIController* Own
 		UObject::ProcessEvent(Func, &Parms);
 	}
 
-	return Parms.ReturnValue;
+	return Parms.ReturnValue_PerformConditionCheckAI;
 }
 
 
