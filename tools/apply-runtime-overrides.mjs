@@ -132,13 +132,6 @@ const support = supportAnchor + lines(
 	'\t}',
 	'');
 
-// As an earlier version wrote it, when a different parameter size was only logged.
-const logOnlySupport = support
-	.replace('\t// False, and logged', lines(
-		`\t${MARKER} true would skip a call when the game's parameters differ in size.`,
-		'\tinline constexpr bool SkipOnParmsSizeMismatch = false;') + '\t// False, and logged')
-	.replace('ClassName, FuncName);\n\t}', 'ClassName, FuncName) || !SkipOnParmsSizeMismatch;\n\t}');
-
 // An FText that a skipped call leaves behind has no data.
 const textHead = lines(
 	'\tconst class FString& GetStringRef() const',
@@ -442,7 +435,7 @@ const lookupEdits = (sdk) => [
 
 const edits = SDKS.flatMap((sdk) => [
 	{ file: `${sdk}/SDK/Basic.hpp`, name: 'declarations', from: declarationsAnchor, to: declarations },
-	{ file: `${sdk}/SDK/Basic.hpp`, name: 'wrapper support', from: supportAnchor, earlier: [logOnlySupport], to: support },
+	{ file: `${sdk}/SDK/Basic.hpp`, name: 'wrapper support', from: supportAnchor, to: support },
 	{ file: `${sdk}/SDK/Basic.hpp`, name: 'FText with no data', from: textDumped, to: textOrEmpty },
 	...lookupEdits(sdk).map((edit) => ({ lookupOf: sdk, ...edit })),
 	{ file: `${sdk}/SDK/Basic.cpp`, name: 'wrapper support', from: supportSourceAnchor,

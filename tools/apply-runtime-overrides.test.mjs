@@ -276,34 +276,6 @@ for (const [label, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
 	});
 }
 
-// The header as the script left it when a different parameter size was only logged.
-const logOnly = (header, eol) => header
-	.replace('\t// False, and logged', () => [
-		"\t// runtime-override: true would skip a call when the game's parameters differ in size.",
-		'\tinline constexpr bool SkipOnParmsSizeMismatch = false;',
-		'\t// False, and logged'].join(eol))
-	.replace('ClassName, FuncName);' + eol + '\t}', () => 'ClassName, FuncName) || !SkipOnParmsSizeMismatch;' + eol + '\t}');
-
-for (const [label, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
-	test(`makes an earlier header skip a call with a different parameter size (${label})`, () => {
-		const fresh = copy(eol);
-		assert.equal(run(fresh).status, 0);
-
-		const older = copy(eol);
-		assert.equal(run(older).status, 0);
-		for (const sdk of ['Client', 'Server']) {
-			const header = join(older, sdk, 'SDK/Basic.hpp');
-			const earlier = logOnly(readFileSync(header, 'utf8'), eol);
-			assert.match(earlier, /\|\| !SkipOnParmsSizeMismatch;/, sdk);
-			writeFileSync(header, earlier);
-		}
-
-		const result = run(older);
-		assert.equal(result.status, 0, result.stderr);
-		assert.deepEqual(snapshot(older), snapshot(fresh));
-	});
-}
-
 function assertRefused(root, expected) {
 	const before = snapshot(root);
 	const result = run(root);
