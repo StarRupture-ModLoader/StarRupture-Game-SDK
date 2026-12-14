@@ -36,6 +36,8 @@ extern "C" __declspec(dllexport) const char* TestWarning(int Index)
 #include "SDK/Engine_classes.hpp"
 #include "SDK/AuInventory_classes.hpp"
 #include "SDK/AuInventory_parameters.hpp"
+#include "SDK/BPFL_GenericWeaponAbilitiesHelpers_classes.hpp"
+#include "SDK/BPFL_GenericWeaponAbilitiesHelpers_parameters.hpp"
 #include "SDK/BPI_SetWeakpointState_classes.hpp"
 #include "SDK/FacialAnimation_classes.hpp"
 #include "SDK/WBP_DentLine_classes.hpp"
@@ -214,6 +216,11 @@ int main()
 
 	UClass* Inventory = NewClass("AuInventoryBPF");
 
+	using TraceParms = Params::BPFL_GenericWeaponAbilitiesHelpers_C_CreateTraceDataBasedOnConfig;
+	UClass* Helpers = NewClass("BPFL_GenericWeaponAbilitiesHelpers_C");
+	UFunction* Trace = NewFunction(Helpers, "CreateTraceDataBasedOnConfig",
+		offsetof(TraceParms, OutTraceData) + sizeof(TraceParms::OutTraceData));
+
 	PublishObjects();
 	UObject::GObjects.InitManually(&ObjectArray);
 
@@ -299,6 +306,24 @@ int main()
 	CHECK(memcmp(&Slot, &Kept, sizeof(Slot)) == 0);
 	CHECK(Warned(Before, { "AuInventoryBPF.ClearSlot", "not found" }));
 	CHECK(Calls.size() == 8);
+
+	// Hit on the cached static native wrapper, on the first call and from the cache.
+	UFunction* Clear = NewFunction(Inventory, "ClearSlot", sizeof(FAuItemSlot));
+	Before = WarningCount();
+	UAuInventoryBPF::ClearSlot(Slot);
+	UAuInventoryBPF::ClearSlot(Slot);
+	CHECK(Calls.size() == 10 && Calls[8].Function == Clear && Calls[9].Function == Clear);
+	CHECK(Calls.back().Object == Inventory->ClassDefaultObject && (Calls.back().Flags & 0x400));
+	CHECK(!(static_cast<uint32>(Clear->FunctionFlags) & 0x400));
+	CHECK(WarningCount() == Before);
+
+	// Hit on a Blueprint's reloadable wrapper, on the first lookup and the recheck.
+	const FAuCustomTargetHandle Target{};
+	UBPFL_GenericWeaponAbilitiesHelpers_C::CreateTraceDataBasedOnConfig(Target, nullptr, nullptr, nullptr, nullptr);
+	UBPFL_GenericWeaponAbilitiesHelpers_C::CreateTraceDataBasedOnConfig(Target, nullptr, nullptr, nullptr, nullptr);
+	CHECK(Calls.size() == 12 && Calls[10].Function == Trace && Calls[11].Function == Trace);
+	CHECK(Calls.back().Object == Helpers->ClassDefaultObject);
+	CHECK(WarningCount() == Before);
 
 	// An interface pointer made by a C++ upcast is not the object's address.
 	UAudioCurveSourceComponent* Mutable = static_cast<UAudioCurveSourceComponent*>(Object);

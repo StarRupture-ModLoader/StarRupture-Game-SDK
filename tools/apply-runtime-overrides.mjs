@@ -333,6 +333,8 @@ function findBase(classes, cppClass, gameName) {
 }
 
 const CALL = /\bProcessEvent\(Func, /;
+// A call in any spelling, to catch one the guard did not take.
+const ANY_CALL = /(?:->|\.)\s*ProcessEvent\s*\(|^\s+ProcessEvent\s*\(/;
 const CHECKED = /^\tclass UFunction\* Func = InSDKUtils::FindFunctionChecked\((this|AsUObject\(\)), (GetStaticName\(L"([^"]*)", FnName\))\);$/;
 const BY_INTERFACE = /^\t\tFunc = AsUObject\(\)->Class->GetFunction\("([^"]*)", "([^"]*)"\);$/;
 const BY_CLASS = /^\t\tFunc = (?:Static)?[Cc]lass(?:\(\))?->GetFunction\("([^"]*)", "([^"]*)"\);$/;
@@ -429,11 +431,24 @@ function guardWrapper(body, comment, signature, classes, params) {
 	return lines_;
 }
 
+// Adds an error for every call that is not inside a CanCall block.
+function checkGuarded(name, source, errors) {
+	let comment = '';
+	let guarded = false;
+	for (const line of source) {
+		if (line.startsWith('// Function ')) comment = line.slice('// Function '.length);
+		if (line.startsWith('\tif (InSDKUtils::CanCall(')) guarded = true;
+		else if (line === '\t}') guarded = false;
+		else if (!guarded && ANY_CALL.test(line)) errors.push(`${name}: ${comment}: unguarded call: ${line.trim()}`);
+	}
+}
+
 // Returns the new text of one *_functions.cpp, adding what it cannot guard to errors.
 function guardFile(name, text, classes, params, errors) {
 	const eol = text.includes('\r\n') ? '\r\n' : '\n';
 	const source = text.split(eol);
 	const result = [];
+	const reported = errors.length;
 	let comment = '';
 	for (let i = 0; i < source.length; i++) {
 		result.push(source[i]);
@@ -456,6 +471,7 @@ function guardFile(name, text, classes, params, errors) {
 		result.push('}');
 		i = end;
 	}
+	if (errors.length === reported) checkGuarded(name, result, errors);
 	return result.join(eol);
 }
 

@@ -261,6 +261,49 @@ for (const sdk of ['Client', 'Server']) {
 	});
 }
 
+// A cached static wrapper with no parameters, ending in the given lines.
+const wrapper = (...calls) => file(
+	'// Function Some.SomeClass.DoIt',
+	'// (Final, Native, Static, Public)',
+	'',
+	'void USomeClass::DoIt()',
+	'{',
+	'\tstatic class UFunction* Func = nullptr;',
+	'',
+	'\tif (Func == nullptr)',
+	'\t\tFunc = StaticClass()->GetFunction("SomeClass", "DoIt");',
+	'',
+	...calls,
+	'}');
+const withWrapper = (text) => copy('\n', undefined, [['Client/SDK/Some_functions.cpp', text]]);
+const CALL = '\tGetDefaultObj()->ProcessEvent(Func, nullptr);';
+
+test('guards a wrapper and accepts it on the next run', () => {
+	const root = withWrapper(wrapper(CALL));
+	const path = join(root, 'Client/SDK/Some_functions.cpp');
+	assert.equal(run(root).status, 0);
+	const applied = readFileSync(path, 'utf8');
+	assert.ok(applied.includes(`\tif (InSDKUtils::CanCall(Func, "SomeClass", "DoIt", 0))\n\t{\n\t${CALL}\n\t}\n`));
+	const second = run(root);
+	assert.equal(second.status, 0, second.stderr);
+	assert.match(second.stdout, /already applied/);
+});
+
+const guardedCall = ['\tif (InSDKUtils::CanCall(Func, "SomeClass", "DoIt", 0))', '\t{', `\t${CALL}`, '\t}'];
+for (const [label, ...calls] of [
+	['a call through another variable', '\tGetDefaultObj()->ProcessEvent(Function, nullptr);'],
+	['a call with no object', '\tProcessEvent(Function, nullptr);'],
+	['a second call after a guarded one', ...guardedCall, CALL],
+]) {
+	test(`writes nothing on a wrapper left with ${label}`, () => {
+		const root = withWrapper(wrapper(...calls));
+		const path = join(root, 'Client/SDK/Some_functions.cpp');
+		const before = readFileSync(path, 'utf8');
+		assertRefused(root, /Some_functions\.cpp.*(unguarded call|unknown lookup|calls)/);
+		assert.equal(readFileSync(path, 'utf8'), before);
+	});
+}
+
 test('writes nothing when an output cannot be written', () => {
 	const root = copy();
 	// A folder where the last output's temporary file goes makes that write fail.

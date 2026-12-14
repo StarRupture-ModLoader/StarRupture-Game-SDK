@@ -24,7 +24,8 @@ const installed = existsSync(vswhere)
 const vcvars = installed && join(installed, 'VC/Auxiliary/Build/vcvars64.bat');
 
 const WRAPPERS = ['Basic', 'CoreUObject_functions', 'AuInventory_functions', 'BPI_SetWeakpointState_functions',
-	'FacialAnimation_functions', 'WBP_DentLine_functions'];
+	'FacialAnimation_functions', 'WBP_DentLine_functions',
+	'BPFL_GenericWeaponAbilitiesHelpers_functions'];
 
 // The server dump has no widgets or facial animation, so the harness, which is
 // the same code for both, only builds against the client SDK.
