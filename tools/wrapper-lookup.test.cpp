@@ -332,6 +332,9 @@ int main()
 	PublishObjects();
 	CHECK(Recased->GetFunction("KismetMathLibrary", "ProjectVectorOntoPlane") == Project);
 	CHECK(Recased->GetFunction("KismetMathLibrary", "ProjectVectorOnPlane") == nullptr);
+	CHECK(UObject::FindClassFast("KismetMathLibrary") == Recased);
+	CHECK(UObject::FindClass("CLASS KismetMathLibrary") == Recased);
+	CHECK(UObject::FindClassFast("KismetMathLib") == nullptr);
 
 	// An interface pointer made by a C++ upcast is not the object's address.
 	UAudioCurveSourceComponent* Mutable = static_cast<UAudioCurveSourceComponent*>(Object);

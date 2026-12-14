@@ -6,7 +6,8 @@
 // the object's own class first, then on the interface. Every wrapper skips the
 // call and logs once when its function is not found. It also logs once when the
 // game's parameters differ in size from the compiled ones, and still calls.
-// The lookup by class and function name ignores case, as the engine does.
+// The lookups by class and function name, and the object searches by name,
+// ignore case, as the engine does.
 //
 // Usage: node tools/apply-runtime-overrides.mjs [repository root]
 //
@@ -157,6 +158,19 @@ const byTextDumped = byTextBody(
 const byTextIgnoringCase = `\t\t${MARKER} ignore case, as the engine does with names.\n` + byTextBody(
 	'\t\tif (_stricmp(Clss->GetName().c_str(), ClassName) != 0)',
 	'\t\t\tif(Field->HasTypeFlag(EClassCastFlags::Function) && _stricmp(Field->GetName().c_str(), FuncName) == 0)');
+
+// The object searches behind FindObject, FindClass and StaticClass.
+const searchByText = (what, dumped, ignoringCase) => ({
+	from: lines(`\t\tif (Object->HasTypeFlag(RequiredType) && ${dumped})`),
+	to: lines(
+		`\t\t${MARKER} search by ${what}, ignoring case as the engine does.`,
+		`\t\tif (Object->HasTypeFlag(RequiredType) && ${ignoringCase})`),
+});
+
+const searches = [
+	{ name: 'search by name', ...searchByText('name', 'Object->GetName() == Name', '_stricmp(Object->GetName().c_str(), Name.c_str()) == 0') },
+	{ name: 'search by full name', ...searchByText('full name', 'Object->GetFullName() == FullName', '_stricmp(Object->GetFullName().c_str(), FullName.c_str()) == 0') },
+];
 
 const supportSourceAnchor = lines(
 	'UFunction* BasicFilesImplUtils::FindFunctionByFName(const FName* Name)',
@@ -319,6 +333,7 @@ const edits = SDKS.flatMap((sdk) => [
 	insertInBody(`${sdk}/SDK/CoreUObject_classes.hpp`, 'UObject::ProcessEvent', processEventHead, processEventOverride, processEventBody),
 	{ file: `${sdk}/SDK/CoreUObject_classes.hpp`, name: 'UFunction size check', from: sizeCheckAnchor, earlier: [earlierSizeCheck], to: sizeCheck },
 	{ file: `${sdk}/SDK/CoreUObject_functions.cpp`, name: 'lookup by text', from: byTextDumped, to: byTextIgnoringCase },
+	...searches.map((edit) => ({ file: `${sdk}/SDK/CoreUObject_functions.cpp`, ...edit })),
 	insertInBody(`${sdk}/SDK/Engine_functions.cpp`, 'UWorld::GetWorld', getWorldHead, getWorldOverride, getWorldBody),
 ]);
 

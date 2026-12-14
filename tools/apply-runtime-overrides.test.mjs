@@ -81,7 +81,16 @@ const basicSource = file(
 	'\treturn nullptr;',
 	'}');
 
+const search = (match) => [
+	'{',
+	`\t\tif (Object->HasTypeFlag(RequiredType) && ${match})`,
+	'\t\t\treturn Object;',
+	'}',
+	''];
+
 const coreFunctions = file(
+	...search('Object->GetName() == Name'),
+	...search('Object->GetFullName() == FullName'),
 	'class UFunction* UClass::GetFunction(const char* ClassName, const char* FuncName) const',
 	'{',
 	'\tfor(const UStruct* Clss = this; Clss; Clss = Clss->SuperStruct)',
@@ -132,11 +141,11 @@ const snapshot = (root) => new Map(FILES.map((name) => [name, readFileSync(join(
 const temporaries = (root) => readdirSync(root, { recursive: true }).filter((name) => name.endsWith('.tmp'));
 
 // Edits only add lines: every dumped line is still there, in order. The
-// exceptions are the lookup body and the lookup by text, which are replaced.
+// exceptions are the lookup body and the compares by text, which are replaced.
 function assertKept(name, before, after, eol) {
 	if (name.endsWith('/CoreUObject_functions.cpp')) {
-		assert.equal(after.split('_stricmp(').length, 3, name);
-		assert.equal(after.includes('GetName() == FuncName'), false, name);
+		assert.equal(after.split('_stricmp(').length, 5, name);
+		assert.doesNotMatch(after, /Get(Full)?Name\(\) [!=]=/, name);
 		return;
 	}
 	assert.ok(after.startsWith('﻿'), name);

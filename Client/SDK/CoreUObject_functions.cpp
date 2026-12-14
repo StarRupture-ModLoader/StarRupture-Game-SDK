@@ -28,7 +28,8 @@ class UObject* UObject::FindObjectFastImpl(const std::string& Name, EClassCastFl
 		if (!Object)
 			continue;
 		
-		if (Object->HasTypeFlag(RequiredType) && Object->GetName() == Name)
+		// runtime-override: search by name, ignoring case as the engine does.
+		if (Object->HasTypeFlag(RequiredType) && _stricmp(Object->GetName().c_str(), Name.c_str()) == 0)
 			return Object;
 	}
 
@@ -48,7 +49,8 @@ class UObject* UObject::FindObjectImpl(const std::string& FullName, EClassCastFl
 		if (!Object)
 			continue;
 		
-		if (Object->HasTypeFlag(RequiredType) && Object->GetFullName() == FullName)
+		// runtime-override: search by full name, ignoring case as the engine does.
+		if (Object->HasTypeFlag(RequiredType) && _stricmp(Object->GetFullName().c_str(), FullName.c_str()) == 0)
 			return Object;
 	}
 
