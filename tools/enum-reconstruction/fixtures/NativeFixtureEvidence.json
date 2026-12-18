@@ -1,0 +1,832 @@
+{
+  "contentSha256": "3d472ca432849ac5587e343c9beec19576b2ff2b3c5846442138c4f60c808347",
+  "format": "starrupture.native-enum-evidence",
+  "gameBuildId": "TestFixture",
+  "nativeEnums": [
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x1002",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 2,
+      "memberCountExtracted": 2,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "ExplicitCountFirst",
+          "numericLeaf": "small",
+          "value": "2"
+        },
+        {
+          "attributes": 3,
+          "name": "ExplicitCount_COUNT",
+          "numericLeaf": "small",
+          "value": "500"
+        }
+      ],
+      "name": "Fixture::ExplicitCount",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x1003",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 2,
+        "type": "unsigned short",
+        "typeIndex": "0x21"
+      },
+      "underlyingTypeIndex": "0x21",
+      "uniqueName": ".?AW4ExplicitCount@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x1008",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 1,
+      "memberCountExtracted": 1,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "RightOnly",
+          "numericLeaf": "small",
+          "value": "2"
+        }
+      ],
+      "name": "Fixture::Right::Shared",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x1009",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 4,
+        "type": "uint32",
+        "typeIndex": "0x75"
+      },
+      "underlyingTypeIndex": "0x75",
+      "uniqueName": ".?AW4Shared@Right@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x100a",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 4,
+      "memberCountExtracted": 4,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "Numeric_A",
+          "numericLeaf": "small",
+          "value": "1"
+        },
+        {
+          "attributes": 3,
+          "name": "Numeric_B",
+          "numericLeaf": "small",
+          "value": "2"
+        },
+        {
+          "attributes": 3,
+          "name": "Numeric_C",
+          "numericLeaf": "small",
+          "value": "3"
+        },
+        {
+          "attributes": 3,
+          "name": "Numeric_D",
+          "numericLeaf": "I2",
+          "value": "-129"
+        }
+      ],
+      "name": "Fixture::PrefixAndNumeric",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x100b",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": true,
+        "size": 2,
+        "type": "short",
+        "typeIndex": "0x11"
+      },
+      "underlyingTypeIndex": "0x11",
+      "uniqueName": ".?AW4PrefixAndNumeric@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x100c",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 3,
+      "memberCountExtracted": 3,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "Prefix_A",
+          "numericLeaf": "small",
+          "value": "0"
+        },
+        {
+          "attributes": 3,
+          "name": "Prefix_B",
+          "numericLeaf": "small",
+          "value": "1"
+        },
+        {
+          "attributes": 3,
+          "name": "Prefix_C",
+          "numericLeaf": "small",
+          "value": "2"
+        }
+      ],
+      "name": "Fixture::PrefixStyle",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x100d",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 1,
+        "type": "unsigned char",
+        "typeIndex": "0x20"
+      },
+      "underlyingTypeIndex": "0x20",
+      "uniqueName": ".?AW4PrefixStyle@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x100e",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 1,
+      "memberCountExtracted": 1,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "LeftOnly",
+          "numericLeaf": "small",
+          "value": "1"
+        }
+      ],
+      "name": "Fixture::Left::Shared",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x100f",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 4,
+        "type": "uint32",
+        "typeIndex": "0x75"
+      },
+      "underlyingTypeIndex": "0x75",
+      "uniqueName": ".?AW4Shared@Left@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x1010",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 3,
+      "memberCountExtracted": 3,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "SignedMinus",
+          "numericLeaf": "I1",
+          "value": "-7"
+        },
+        {
+          "attributes": 3,
+          "name": "SignedZero",
+          "numericLeaf": "small",
+          "value": "0"
+        },
+        {
+          "attributes": 3,
+          "name": "SignedPlus",
+          "numericLeaf": "small",
+          "value": "9"
+        }
+      ],
+      "name": "Fixture::SignedValues",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x1011",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": true,
+        "size": 1,
+        "type": "char",
+        "typeIndex": "0x10"
+      },
+      "underlyingTypeIndex": "0x10",
+      "uniqueName": ".?AW4SignedValues@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x1012",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 2,
+      "memberCountExtracted": 2,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "UnsignedZero",
+          "numericLeaf": "small",
+          "value": "0"
+        },
+        {
+          "attributes": 3,
+          "name": "UnsignedAll",
+          "numericLeaf": "small",
+          "value": "255"
+        }
+      ],
+      "name": "Fixture::UnsignedBits",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x1013",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 1,
+        "type": "unsigned char",
+        "typeIndex": "0x20"
+      },
+      "underlyingTypeIndex": "0x20",
+      "uniqueName": ".?AW4UnsignedBits@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x1014",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 5,
+      "memberCountExtracted": 5,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "ImplicitFirst",
+          "numericLeaf": "small",
+          "value": "0"
+        },
+        {
+          "attributes": 3,
+          "name": "ImplicitSecond",
+          "numericLeaf": "small",
+          "value": "1"
+        },
+        {
+          "attributes": 3,
+          "name": "ImplicitThird",
+          "numericLeaf": "small",
+          "value": "2"
+        },
+        {
+          "attributes": 3,
+          "name": "ImplicitFourth",
+          "numericLeaf": "small",
+          "value": "3"
+        },
+        {
+          "attributes": 3,
+          "name": "ImplicitFifth",
+          "numericLeaf": "small",
+          "value": "4"
+        }
+      ],
+      "name": "Fixture::ImplicitSequence",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x1015",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 1,
+        "type": "unsigned char",
+        "typeIndex": "0x20"
+      },
+      "underlyingTypeIndex": "0x20",
+      "uniqueName": ".?AW4ImplicitSequence@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x1016",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 2,
+      "memberCountExtracted": 2,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "ExplicitMin_MIN",
+          "numericLeaf": "I1",
+          "value": "-128"
+        },
+        {
+          "attributes": 3,
+          "name": "ExplicitMinZero",
+          "numericLeaf": "small",
+          "value": "0"
+        }
+      ],
+      "name": "Fixture::ExplicitMin",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x1017",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": true,
+        "size": 1,
+        "type": "char",
+        "typeIndex": "0x10"
+      },
+      "underlyingTypeIndex": "0x10",
+      "uniqueName": ".?AW4ExplicitMin@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x1018",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 3,
+      "memberCountExtracted": 3,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "SparseA",
+          "numericLeaf": "small",
+          "value": "1"
+        },
+        {
+          "attributes": 3,
+          "name": "SparseB",
+          "numericLeaf": "small",
+          "value": "64"
+        },
+        {
+          "attributes": 3,
+          "name": "SparseC",
+          "numericLeaf": "small",
+          "value": "4096"
+        }
+      ],
+      "name": "Fixture::Sparse",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x1019",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 4,
+        "type": "uint32",
+        "typeIndex": "0x75"
+      },
+      "underlyingTypeIndex": "0x75",
+      "uniqueName": ".?AW4Sparse@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x101a",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 2,
+      "memberCountExtracted": 2,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "DuplicateA",
+          "numericLeaf": "small",
+          "value": "3"
+        },
+        {
+          "attributes": 3,
+          "name": "DuplicateB",
+          "numericLeaf": "small",
+          "value": "3"
+        }
+      ],
+      "name": "Fixture::DuplicateValue",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x101b",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": true,
+        "size": 4,
+        "type": "int32",
+        "typeIndex": "0x74"
+      },
+      "underlyingTypeIndex": "0x74",
+      "uniqueName": ".?AW4DuplicateValue@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x101c",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 2,
+      "memberCountExtracted": 2,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "First",
+          "numericLeaf": "small",
+          "value": "1"
+        },
+        {
+          "attributes": 3,
+          "name": "Last",
+          "numericLeaf": "small",
+          "value": "600"
+        }
+      ],
+      "name": "Fixture::Scoped",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x101d",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 2,
+        "type": "unsigned short",
+        "typeIndex": "0x21"
+      },
+      "underlyingTypeIndex": "0x21",
+      "uniqueName": ".?AW4Scoped@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x101e",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 6,
+      "memberCountExtracted": 6,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "A_One",
+          "numericLeaf": "small",
+          "value": "1"
+        },
+        {
+          "attributes": 3,
+          "name": "A_Two",
+          "numericLeaf": "small",
+          "value": "2"
+        },
+        {
+          "attributes": 3,
+          "name": "A_Three",
+          "numericLeaf": "small",
+          "value": "3"
+        },
+        {
+          "attributes": 3,
+          "name": "B_Four",
+          "numericLeaf": "small",
+          "value": "4"
+        },
+        {
+          "attributes": 3,
+          "name": "B_Five",
+          "numericLeaf": "small",
+          "value": "5"
+        },
+        {
+          "attributes": 3,
+          "name": "B_Six",
+          "numericLeaf": "small",
+          "value": "6"
+        }
+      ],
+      "name": "Fixture::GroupedPrefixes",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x101f",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 1,
+        "type": "unsigned char",
+        "typeIndex": "0x20"
+      },
+      "underlyingTypeIndex": "0x20",
+      "uniqueName": ".?AW4GroupedPrefixes@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x1020",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 2,
+      "memberCountExtracted": 2,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "OddSentinelNorth",
+          "numericLeaf": "small",
+          "value": "7"
+        },
+        {
+          "attributes": 3,
+          "name": "OddSentinelTerminal",
+          "numericLeaf": "I1",
+          "value": "-1"
+        }
+      ],
+      "name": "Fixture::OddSentinel",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x1021",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 8,
+        "type": "unsigned long long",
+        "typeIndex": "0x23"
+      },
+      "underlyingTypeIndex": "0x23",
+      "uniqueName": ".?AW4OddSentinel@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x1022",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 2,
+      "memberCountExtracted": 2,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "Zero",
+          "numericLeaf": "small",
+          "value": "0"
+        },
+        {
+          "attributes": 3,
+          "name": "Max",
+          "numericLeaf": "I1",
+          "value": "-1"
+        }
+      ],
+      "name": "Fixture::UInt64Boundary",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x1023",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 8,
+        "type": "unsigned long long",
+        "typeIndex": "0x23"
+      },
+      "underlyingTypeIndex": "0x23",
+      "uniqueName": ".?AW4UInt64Boundary@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x1024",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 2,
+      "memberCountExtracted": 2,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "ExplicitMaxNone",
+          "numericLeaf": "small",
+          "value": "0"
+        },
+        {
+          "attributes": 3,
+          "name": "ExplicitMax_MAX",
+          "numericLeaf": "small",
+          "value": "255"
+        }
+      ],
+      "name": "Fixture::ExplicitMax",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x1025",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 1,
+        "type": "unsigned char",
+        "typeIndex": "0x20"
+      },
+      "underlyingTypeIndex": "0x20",
+      "uniqueName": ".?AW4ExplicitMax@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x1026",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 1,
+      "memberCountExtracted": 1,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "ExplicitInvalid_INVALID",
+          "numericLeaf": "I1",
+          "value": "-1"
+        }
+      ],
+      "name": "Fixture::ExplicitInvalid",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x1027",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": true,
+        "size": 4,
+        "type": "int32",
+        "typeIndex": "0x74"
+      },
+      "underlyingTypeIndex": "0x74",
+      "uniqueName": ".?AW4ExplicitInvalid@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x1028",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 3,
+      "memberCountExtracted": 3,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "FlagNone",
+          "numericLeaf": "small",
+          "value": "0"
+        },
+        {
+          "attributes": 3,
+          "name": "FlagRead",
+          "numericLeaf": "small",
+          "value": "1"
+        },
+        {
+          "attributes": 3,
+          "name": "FlagWrite",
+          "numericLeaf": "small",
+          "value": "2"
+        }
+      ],
+      "name": "Fixture::Flags",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x1029",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 1,
+        "type": "unsigned char",
+        "typeIndex": "0x20"
+      },
+      "underlyingTypeIndex": "0x20",
+      "uniqueName": ".?AW4Flags@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x102a",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 3,
+      "memberCountExtracted": 3,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "PlainZero",
+          "numericLeaf": "small",
+          "value": "0"
+        },
+        {
+          "attributes": 3,
+          "name": "PlainNext",
+          "numericLeaf": "small",
+          "value": "1"
+        },
+        {
+          "attributes": 3,
+          "name": "PlainThird",
+          "numericLeaf": "small",
+          "value": "2"
+        }
+      ],
+      "name": "Fixture::Plain",
+      "properties": "0x0200",
+      "recordTypeIndex": "0x102b",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 1,
+        "type": "unsigned char",
+        "typeIndex": "0x20"
+      },
+      "underlyingTypeIndex": "0x20",
+      "uniqueName": ".?AW4Plain@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": true,
+      "fieldListTypeIndex": "0x102c",
+      "forwardReference": false,
+      "kind": "enum",
+      "memberCountDeclared": 3,
+      "memberCountExtracted": 3,
+      "members": [
+        {
+          "attributes": 3,
+          "name": "Low",
+          "numericLeaf": "I8",
+          "value": "-9223372036854775807"
+        },
+        {
+          "attributes": 3,
+          "name": "High",
+          "numericLeaf": "UI8",
+          "value": "9223372036854775807"
+        },
+        {
+          "attributes": 3,
+          "name": "Lowest",
+          "numericLeaf": "I8",
+          "value": "-9223372036854775808"
+        }
+      ],
+      "name": "Fixture::Nested::Inner",
+      "properties": "0x0208",
+      "recordTypeIndex": "0x102d",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": true,
+        "size": 8,
+        "type": "long long",
+        "typeIndex": "0x13"
+      },
+      "underlyingTypeIndex": "0x13",
+      "uniqueName": ".?AW4Inner@Nested@Fixture@@"
+    },
+    {
+      "codeViewLocalScopeFlag": false,
+      "complete": false,
+      "fieldListTypeIndex": "0x0",
+      "forwardReference": true,
+      "kind": "enum",
+      "memberCountDeclared": 0,
+      "memberCountExtracted": 0,
+      "members": [],
+      "name": "Fixture::Incomplete",
+      "properties": "0x0280",
+      "recordTypeIndex": "0x102e",
+      "scopedSyntax": null,
+      "scopedSyntaxAvailable": false,
+      "underlying": {
+        "signed": false,
+        "size": 1,
+        "type": "unsigned char",
+        "typeIndex": "0x20"
+      },
+      "underlyingTypeIndex": "0x20",
+      "uniqueName": ".?AW4Incomplete@Fixture@@"
+    }
+  ],
+  "provenance": {
+    "completeRecordCount": 20,
+    "diaExtractor": "NoRegCoCreate + IDiaDataSource::loadAndValidateDataFromPdb",
+    "diaValidated": true,
+    "enumRecordCount": 21,
+    "fixtureEvidence": true,
+    "fixtureSource": "fixtures/NativeEnumFixture.cpp"
+  },
+  "schemaVersion": 1,
+  "target": "Client"
+}
